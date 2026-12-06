@@ -19,6 +19,7 @@ use tower_http::compression::CompressionLayer;
 const CONTOH_ASLI: &str = include_str!("../data/data_asli_kelompok1.csv");
 const CONTOH_DUMMY: &str = include_str!("../data/data_dummy_kelompok1.csv");
 const HALAMAN: &str = include_str!("../static/index.html");
+const THREE_JS: &[u8] = include_bytes!("../static/three.min.js");
 
 #[derive(Serialize)]
 struct HasilPeriksa {
@@ -245,10 +246,15 @@ async fn buat_dummy_api(
     }))
 }
 
+async fn three_js() -> Response {
+    ([(header::CONTENT_TYPE, "application/javascript")], THREE_JS).into_response()
+}
+
 #[tokio::main]
 async fn main() {
     let app = Router::new()
         .route("/", get(halaman_utama))
+        .route("/static/three.min.js", get(three_js))
         .route("/health", get(kesehatan))
         .route("/api/contoh/asli", get(contoh_asli))
         .route("/api/contoh/dummy", get(contoh_dummy))

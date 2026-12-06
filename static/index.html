@@ -1,700 +1,2604 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>Aplikasi Pengolahan Data Kesehatan — Kelompok 1</title>
-<style>
-  :root {
-    --navy: #1F3864;
-    --teal: #0F766E;
-    --teal-dark: #0D5C56;
-    --teal-bg: #F0FDFA;
-    --bg: #FFFFFF;
-    --panel: #F1F5F9;
-    --border: #E2E8F0;
-    --text: #0F172A;
-    --muted: #475569;
-    --red: #B91C1C;
-    --red-bg: #FEF2F2;
-    --red-border: #FECACA;
-    --radius: 10px;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-size: 15px;
-    line-height: 1.5;
-  }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
-  .banner {
-    background: var(--navy);
-    border-radius: var(--radius);
-    padding: 20px 24px;
-    margin-bottom: 20px;
-  }
-  .banner h1 { color: #FFFFFF; font-size: 24px; line-height: 1.3; margin: 0; font-weight: 700; }
-  .banner p { color: #CBD5E1; font-size: 14px; margin: 6px 0 0; }
-  .versi {
-    display: none; margin-top: 10px; font-size: 12px; color: #CBD5E1;
-    border: 1px solid #475569; border-radius: var(--radius); padding: 2px 8px;
-  }
-  .langkah {
-    display: flex; flex-wrap: wrap; list-style: none; padding: 0; margin: 0 0 8px;
-  }
-  .langkah li {
-    flex: 1; min-width: 170px; display: flex; align-items: center; gap: 8px;
-    padding: 10px 12px; background: var(--panel); border: 1px solid var(--border);
-    color: var(--muted); font-weight: 600;
-  }
-  .langkah li:first-child { border-radius: var(--radius) 0 0 var(--radius); }
-  .langkah li:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
-  .langkah li + li { border-left: none; }
-  .langkah .nomor {
-    width: 24px; height: 24px; flex: none; border-radius: 50%;
-    background: #FFFFFF; border: 1px solid var(--border);
-    display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
-  }
-  .langkah li.aktif { color: var(--teal); border-color: var(--teal); background: var(--teal-bg); }
-  .langkah li.aktif .nomor { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
-  .langkah li.selesai { color: var(--teal); }
-  .langkah li.selesai .nomor { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
-  .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
-  .tabs button {
-    background: none; border: none; border-bottom: 2px solid transparent;
-    color: var(--muted); font-size: 15px; font-weight: 600;
-    padding: 10px 14px; cursor: pointer; border-radius: var(--radius) var(--radius) 0 0;
-  }
-  .tabs button[aria-selected="true"] { color: var(--teal); border-bottom-color: var(--teal); }
-  .tabs button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
-  .panel h2 { font-size: 17px; margin: 0 0 8px; }
-  .panel p { margin: 4px 0; color: var(--muted); }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  button.btn, .btn {
-    background: var(--teal); color: #FFFFFF; border: none; border-radius: var(--radius);
-    padding: 10px 16px; font-size: 15px; font-weight: 600; cursor: pointer; min-height: 44px;
-    text-decoration: none; display: inline-block;
-  }
-  button.btn:hover, .btn:hover { background: var(--teal-dark); }
-  button.btn:disabled { opacity: .55; cursor: not-allowed; }
-  button.btn:focus-visible, .btn:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-  .btn-outline { background: #FFFFFF; color: var(--teal); border: 1px solid var(--teal); }
-  .btn-outline:hover { background: var(--teal-bg); color: var(--teal-dark); }
-  label { font-weight: 600; display: block; margin-bottom: 4px; }
-  input[type="file"], input[type="number"], input[type="search"], select {
-    font: inherit; padding: 9px 10px; border: 1px solid var(--border);
-    border-radius: var(--radius); background: #FFFFFF; color: var(--text); width: 100%;
-  }
-  .field { min-width: 130px; flex: 1; }
-  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
-  .metric { background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; }
-  .metric .label { color: var(--muted); font-size: 13px; }
-  .metric .value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .metric .value.ok { color: var(--teal); }
-  .metric .value.bad { color: var(--red); }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { background: var(--panel); font-weight: 700; }
-  tr.baris-galat td { background: var(--red-bg); }
-  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: #FFFFFF; }
-  .lencana { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius); border: 1px solid; white-space: nowrap; }
-  .lencana.ok { color: var(--teal); border-color: var(--teal); background: var(--teal-bg); }
-  .lencana.bad { color: #991B1B; border-color: var(--red-border); background: var(--red-bg); }
-  .bar-valid { display: flex; height: 10px; border-radius: var(--radius); overflow: hidden; background: var(--red-border); margin: 12px 0 4px; }
-  .bar-valid span { background: var(--teal); display: block; }
-  .jenis-galat { display: grid; grid-template-columns: 170px 1fr 56px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
-  .jenis-galat:last-child { border-bottom: none; }
-  .jenis-galat strong { text-align: right; font-variant-numeric: tabular-nums; }
-  .bar-mini { height: 8px; background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-  .bar-mini span { display: block; height: 100%; background: var(--red); }
-  .bar-mini.teal span { background: var(--teal); }
-  .pager { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
-  .pager .note { flex: 1; }
-  .note { color: var(--muted); font-size: 13px; }
-  .empty, .error, .success, .loading {
-    border-radius: var(--radius); padding: 14px 16px; margin: 12px 0;
-  }
-  .empty { background: var(--panel); border: 1px solid var(--border); color: var(--muted); }
-  .error { background: var(--red-bg); border: 1px solid var(--red-border); color: #991B1B; }
-  .success { background: var(--teal-bg); border: 1px solid #99F6E4; color: #134E4A; }
-  .loading { background: var(--panel); border: 1px solid var(--border); color: var(--muted); }
-  .hidden { display: none; }
-  .log { list-style: none; padding: 0; margin: 8px 0; }
-  .log li { padding: 6px 0 6px 28px; position: relative; border-bottom: 1px solid var(--border); }
-  .log li svg { position: absolute; left: 0; top: 8px; }
-  .icon { vertical-align: -3px; margin-right: 6px; }
-  ol.cara { padding-left: 20px; color: var(--muted); }
-  ol.cara li { margin-bottom: 4px; }
-  @media (max-width: 768px) {
-    .banner h1 { font-size: 20px; }
-    .wrap { padding: 12px 12px 32px; }
-    .jenis-galat { grid-template-columns: 120px 1fr 44px; }
-  }
-</style>
-</head>
-<body>
-<main class="wrap">
-  <div class="banner">
-    <h1>Aplikasi Pengolahan Data Kesehatan</h1>
-    <p>Informatika Kesehatan &middot; Kelompok 1 &middot; Data SDM Kesehatan SATUSEHAT &middot; Minggu 13</p>
-    <p>Anggota: Musa Abdul Jabbar, Muhammad Lintar, Rio Derry, Nabil, Faiz, Zakia</p>
-    <span class="versi" id="versi"></span>
-  </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>InforkesRust — Dashboard Pengolahan Data Kesehatan</title>
+    <style>
+      :root {
+        --navy: #1F3864;
+        --navy-ink: #16294B;
+        --navy-deep: #101E38;
+        --teal: #0F766E;
+        --teal-dark: #0B5A53;
+        --teal-tint: #E6F4F2;
+        --amber: #B45309;
+        --amber-bg: #FFF4E5;
+        --ink: #0F172A;
+        --muted: #475569;
+        --line: #E2E8F0;
+        --bg: #FFFFFF;
+        --panel: #F1F5F9;
+        --err-bg: #FDECEC;
+        --err-ink: #991B1B;
+        --err-line: #F3B4B4;
+        --dup-bg: #FFF4E5;
+        --dup-ink: #8A4B08;
+        --ok-bg: #E6F4F2;
+        --radius: 10px;
+        --shadow: 0 1px 2px rgba(16,30,56,.06), 0 4px 14px rgba(16,30,56,.05);
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      button, input, select { font: inherit; }
+      button, select, input:not([type="checkbox"], [type="radio"], [type="range"]) { min-height: 2.75rem; }
+      :focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; border-radius: 4px; }
+      .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+      .hidden { display: none !important; }
 
-  <ol class="langkah" id="langkah" aria-label="Alur pengolahan data">
-    <li data-langkah="1" class="aktif"><span class="nomor">1</span><span class="nama">Muat Data</span></li>
-    <li data-langkah="2"><span class="nomor">2</span><span class="nama">Periksa Data</span></li>
-    <li data-langkah="3"><span class="nomor">3</span><span class="nama">Bersihkan dan Unduh</span></li>
-  </ol>
-  <p class="note" style="margin: 0 0 16px;">Tab Buat Data Dummy adalah alat terpisah untuk membuat data contoh, bukan bagian dari alur di atas.</p>
+      /* ---------- Topbar ---------- */
+      .topbar {
+        background: var(--navy);
+        color: #fff;
+        padding: 0 24px;
+        min-height: 60px;
+        display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      }
+      .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .brand-mark {
+        width: 36px; height: 36px; flex: 0 0 auto; border-radius: 8px;
+        background: var(--teal); display: flex; align-items: center; justify-content: center;
+      }
+      .brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: .2px; line-height: 1.15; }
+      .brand p { margin: 0; font-size: 12px; color: #C9D6EA; }
+      .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .ds-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.25);
+        border-radius: 999px; padding: 6px 12px; font-size: 13px; color: #fff;
+      }
+      .ds-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #34D399; flex: 0 0 auto; }
+      .ds-pill .dot.warn { background: #FBBF24; }
+      .kelompok-tag {
+        font-size: 12px; font-weight: 600; letter-spacing: .04em;
+        border: 1px solid rgba(255,255,255,.35); border-radius: 6px; padding: 5px 9px; color: #E4EBF5;
+      }
 
-  <div class="tabs" role="tablist" aria-label="Bagian aplikasi">
-    <button role="tab" aria-selected="true" data-tab="tab-data">1. Data Masuk</button>
-    <button role="tab" aria-selected="false" data-tab="tab-periksa">2. Pemeriksaan Data</button>
-    <button role="tab" aria-selected="false" data-tab="tab-bersih">3. Pembersihan Data</button>
-    <button role="tab" aria-selected="false" data-tab="tab-dummy">4. Buat Data Dummy</button>
-  </div>
+      /* ---------- Layout ---------- */
+      .layout { display: flex; align-items: flex-start; max-width: 1560px; margin: 0 auto; }
+      .sidebar {
+        flex: 0 0 232px; width: 232px;
+        padding: 20px 14px;
+        position: sticky; top: 0;
+      }
+      .sidebar .nav-label {
+        font-size: 11.5px; font-weight: 600; letter-spacing: .09em;
+        text-transform: uppercase; color: var(--muted); margin: 14px 8px 8px;
+      }
+      .sidebar .nav-label:first-child { margin-top: 0; }
+      .nav-btn {
+        display: flex; align-items: center; gap: 10px;
+        width: 100%; padding: 10px 12px; margin-bottom: 4px;
+        background: transparent; border: 1px solid transparent; border-radius: var(--radius);
+        color: var(--ink); font-weight: 500; text-align: left; cursor: pointer; font-size: 14.5px;
+      }
+      .nav-btn svg { flex: 0 0 auto; }
+      .nav-btn:hover { background: #fff; border-color: var(--line); }
+      .nav-btn.active { background: var(--navy); color: #fff; font-weight: 600; }
+      .nav-btn.active svg { stroke: #fff; }
+      .nav-btn .nav-badge {
+        margin-left: auto; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+        background: var(--err-bg); color: var(--err-ink); border-radius: 999px; padding: 1px 8px;
+      }
+      .nav-btn.active .nav-badge { background: #FBBF24; color: #451A03; }
+      .sidebar .side-note {
+        margin: 18px 8px 0; font-size: 12.5px; color: var(--muted);
+        border-top: 1px solid var(--line); padding-top: 12px;
+      }
+      .side-score {
+        margin: 14px 4px 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px 14px; box-shadow: var(--shadow);
+      }
+      .side-score .ss-label { font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+      .side-score .ss-num { font-size: 26px; font-weight: 700; color: var(--teal-dark); line-height: 1.15; font-variant-numeric: tabular-nums; }
+      .side-score .ss-bar { height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 6px; }
+      .side-score .ss-fill { height: 100%; background: var(--teal); border-radius: 99px; transition: width .5s ease; }
+      main { flex: 1 1 auto; min-width: 0; padding: 22px 24px 44px; }
+      .screen { display: none; }
+      .screen.active { display: block; }
+      .screen-head { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+      .screen-head h2 { margin: 0 0 2px; font-size: 21px; font-weight: 700; color: var(--navy-ink); }
+      .screen-head .lede { margin: 0; color: var(--muted); font-size: 14px; max-width: 74ch; }
+      .screen-head .head-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 
-  <div id="pesan" aria-live="polite"></div>
+      /* ---------- Panels & buttons ---------- */
+      .panel {
+        border: 1px solid var(--line); border-radius: var(--radius);
+        background: #fff; padding: 18px; margin-bottom: 18px; box-shadow: var(--shadow);
+      }
+      .panel h3 { margin: 0 0 6px; font-size: 15.5px; font-weight: 600; color: var(--navy-ink); }
+      .panel .panel-sub { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        padding: 9px 16px; border-radius: var(--radius); cursor: pointer;
+        border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 500;
+      }
+      .btn:hover { background: var(--panel); }
+      .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 600; }
+      .btn.primary:hover { background: var(--teal-dark); }
+      .btn.navy { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 600; }
+      .btn.navy:hover { background: var(--navy-ink); }
+      .btn:disabled { opacity: .45; cursor: not-allowed; }
+      .btn.small { min-height: 2.25rem; padding: 6px 12px; font-size: 13.5px; }
+      .btn.toggle-on { background: var(--teal-tint); border-color: var(--teal); color: var(--teal-dark); font-weight: 600; }
+      .link-btn {
+        background: none; border: none; color: var(--teal); font-weight: 500;
+        cursor: pointer; padding: 8px 4px; text-decoration: underline; text-underline-offset: 3px;
+      }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      select.input, input.input {
+        padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; color: var(--ink);
+      }
+      label.f-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 5px; letter-spacing: .02em; }
 
-  <section id="tab-data" role="tabpanel">
-    <div class="panel">
-      <h2>Sumber data</h2>
-      <p>Unggah dataset CSV atau Excel (.xlsx) dengan kolom Provinsi, Jenis Fasilitas Kesehatan, Jenis SDM, dan Jumlah. Atau muat salah satu data contoh Kelompok 1.</p>
-      <div class="row">
-        <div class="field">
-          <label for="file">Upload dataset (CSV atau Excel .xlsx)</label>
-          <input type="file" id="file" accept=".csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      /* ---------- KPI cards ---------- */
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
+      .kpi {
+        background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 16px; box-shadow: var(--shadow); border-top: 3px solid var(--navy);
+      }
+      .kpi.teal { border-top-color: var(--teal); }
+      .kpi.red { border-top-color: #B91C1C; }
+      .kpi.amber { border-top-color: var(--amber); }
+      .kpi .k-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+      .kpi .k-num { font-size: 30px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--navy-ink); }
+      .kpi.red .k-num { color: var(--err-ink); }
+      .kpi.teal .k-num { color: var(--teal-dark); }
+      .kpi .k-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+      .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .grid-2 > .panel { margin-bottom: 0; }
+      .grid-wrap { display: grid; gap: 18px; margin-bottom: 18px; }
+      @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+      /* ---------- Charts (SVG) ---------- */
+      .donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+      .legend-list { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+      .legend-list li { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+      .legend-list .sw { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+      .legend-list .lg-val { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; padding-left: 18px; }
+      .hbar-row { display: grid; grid-template-columns: 168px 1fr 52px; gap: 10px; align-items: center; margin-bottom: 9px; font-size: 13.5px; }
+      .hbar-row .hb-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .hbar-track { height: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+      .hbar-fill { height: 100%; background: var(--teal); border-radius: 4px; transition: width .5s ease; }
+      .hbar-fill.navy { background: var(--navy); }
+      .hbar-fill.red { background: #B91C1C; }
+      .hbar-fill.amber { background: var(--amber); }
+      .hbar-row .hb-val { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+
+      /* ---------- Upload zone ---------- */
+      .dropzone {
+        border: 2px dashed #9FB3C8; border-radius: var(--radius);
+        background: var(--panel); padding: 30px 20px; text-align: center;
+      }
+      .dropzone.dragover { border-color: var(--teal); background: var(--teal-tint); }
+      .dropzone .dz-title { font-weight: 600; font-size: 16px; margin: 0 0 4px; }
+      .dropzone .dz-sub { color: var(--muted); font-size: 13.5px; margin: 0 auto 16px; max-width: 52ch; }
+      .kolom-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; }
+      .chip {
+        font-size: 12.5px; font-weight: 500; background: #fff; border: 1px solid var(--line);
+        border-radius: 999px; padding: 4px 10px; color: var(--navy-ink);
+      }
+
+      /* ---------- Alerts ---------- */
+      .alert { border-radius: var(--radius); padding: 12px 16px; margin-bottom: 16px; font-size: 14px; display: none; }
+      .alert.show { display: block; }
+      .alert.error { background: var(--err-bg); color: var(--err-ink); border: 1px solid var(--err-line); }
+      .alert.success { background: var(--ok-bg); color: var(--teal-dark); border: 1px solid #A9D6D0; }
+      .alert.loading { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+      .spinner {
+        display: inline-block; width: 15px; height: 15px; vertical-align: -2px; margin-right: 8px;
+        border: 2px solid var(--line); border-top-color: var(--teal); border-radius: 50%;
+        animation: spin .8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* ---------- File summary ---------- */
+      .file-summary { display: none; }
+      .file-summary.show { display: block; }
+      .fs-grid { display: flex; flex-wrap: wrap; gap: 22px; }
+      .fs-item .fs-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+      .fs-item .fs-value { font-size: 16px; font-weight: 600; margin-top: 2px; }
+      .fs-item .fs-value.mono { font-weight: 500; font-size: 14.5px; }
+
+      /* ---------- Filter cards ---------- */
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 14px; }
+      .card {
+        border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+        padding: 14px; text-align: left; cursor: pointer; width: 100%;
+      }
+      .card:hover { border-color: #9FB3C8; }
+      .card.active { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); background: var(--teal-tint); }
+      .card .card-num { font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+      .card .card-label { font-size: 13px; color: var(--muted); margin-top: 2px; }
+      .card.bad .card-num { color: var(--err-ink); }
+      .card.good .card-num { color: var(--teal); }
+      .filter-line { font-size: 13.5px; color: var(--muted); margin: 0 0 10px; display: none; }
+      .filter-line.show { display: block; }
+      .table-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 12px; }
+      .table-tools .grow { flex: 1 1 200px; }
+
+      /* ---------- Table ---------- */
+      .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+      table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+      thead th {
+        background: var(--navy); color: #fff; text-align: left; font-weight: 600;
+        padding: 10px 12px; white-space: nowrap;
+      }
+      thead th.sortable { cursor: pointer; user-select: none; }
+      thead th.sortable:hover { background: var(--navy-ink); }
+      tbody td { padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+      tbody tr:nth-child(even) { background: var(--panel); }
+      td.num, th.num { font-variant-numeric: tabular-nums; }
+      td.rownum { color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+      td.cell-err { background: var(--err-bg) !important; color: var(--err-ink); font-weight: 500; }
+      tr.row-dup td { background: var(--dup-bg); }
+      tr.row-dup td.cell-err { background: var(--err-bg); }
+      .tag {
+        display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .03em;
+        border-radius: 4px; padding: 1px 6px; margin-left: 8px; vertical-align: 1px; white-space: nowrap;
+      }
+      .tag-err { background: var(--err-ink); color: #fff; }
+      .tag-dup { background: var(--dup-ink); color: #fff; }
+      .table-note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+      .empty-box {
+        border: 1px solid var(--line); border-radius: var(--radius); background: #fff;
+        padding: 26px 20px; text-align: center; color: var(--muted); box-shadow: var(--shadow); margin-bottom: 18px;
+      }
+
+      /* ---------- Strategy radios ---------- */
+      .strategy-list { display: grid; gap: 10px; margin-bottom: 16px; }
+      .strategy {
+        display: flex; gap: 12px; align-items: flex-start;
+        border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; cursor: pointer;
+      }
+      .strategy:hover { border-color: #9FB3C8; }
+      .strategy input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--teal); flex: 0 0 auto; }
+      .strategy .st-name { font-weight: 600; display: block; }
+      .strategy .st-desc { color: var(--muted); font-size: 13.5px; display: block; margin-top: 2px; }
+      .strategy:has(input:checked) { border-color: var(--teal); background: var(--teal-tint); }
+
+      /* ---------- Before / after ---------- */
+      .ba-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+      .ba-box { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+      .ba-box.after { border-color: var(--teal); background: var(--teal-tint); }
+      .ba-box .ba-title { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+      .ba-stats { display: flex; gap: 26px; }
+      .ba-stats .ba-num { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+      .ba-stats .ba-lab { font-size: 12.5px; color: var(--muted); }
+      .log-list { margin: 0; padding-left: 20px; }
+      .log-list li { margin-bottom: 4px; }
+      .ba-chart-row { display: grid; grid-template-columns: 92px 1fr 64px; gap: 10px; align-items: center; font-size: 13.5px; margin-bottom: 8px; }
+
+      /* ---------- Dummy form ---------- */
+      .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 16px; }
+      .field label { display: block; font-weight: 500; font-size: 14px; margin-bottom: 6px; }
+      .field input {
+        width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+        font-variant-numeric: tabular-nums;
+      }
+      .field .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+      .doc-list { margin: 0; padding-left: 20px; }
+      .doc-list li { margin-bottom: 4px; font-size: 14px; }
+      .doc-list .mono { font-size: 13px; }
+
+      /* ---------- Modelling: pipeline ---------- */
+      .pipe-scroll { overflow-x: auto; padding: 6px 2px 10px; }
+      .pipe { display: flex; align-items: stretch; gap: 0; min-width: 860px; }
+      .pipe-node {
+        flex: 1 1 0; text-align: left; cursor: pointer;
+        border: 2px solid var(--line); border-radius: var(--radius); background: #fff;
+        padding: 14px 14px 12px; position: relative;
+      }
+      .pipe-node:hover { border-color: #9FB3C8; }
+      .pipe-node.active { border-color: var(--teal); background: var(--teal-tint); }
+      .pipe-node.running { border-color: var(--amber); background: var(--amber-bg); }
+      .pipe-node.done { border-color: var(--teal); }
+      .pipe-node .pn-step { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+      .pipe-node .pn-name { font-weight: 700; font-size: 15px; color: var(--navy-ink); margin: 2px 0; }
+      .pipe-node .pn-io { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .pipe-node .pn-status { font-size: 12px; font-weight: 600; margin-top: 6px; color: var(--teal-dark); }
+      .pipe-arrow { flex: 0 0 30px; display: flex; align-items: center; justify-content: center; color: #9FB3C8; font-weight: 700; font-size: 18px; }
+      .progress-track { height: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; margin: 12px 0 4px; }
+      .progress-fill { height: 100%; width: 0%; background: var(--teal); border-radius: 99px; transition: width .45s ease; }
+      .pipe-detail {
+        border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: var(--radius);
+        background: var(--panel); padding: 14px 16px; margin-top: 12px;
+      }
+      .pipe-detail h4 { margin: 0 0 4px; font-size: 15px; color: var(--navy-ink); }
+      .pipe-detail p { margin: 0; font-size: 14px; color: var(--ink); }
+      .pipe-detail .pd-meta { margin-top: 8px; font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; }
+
+      /* ---------- Modelling: ERD ---------- */
+      .erd-wrap { position: relative; }
+      .erd-grid { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 44px; align-items: center; position: relative; z-index: 1; }
+      .erd-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+      .erd-col { display: grid; gap: 44px; }
+      .erd-card {
+        border: 2px solid var(--line); border-radius: var(--radius); background: #fff; overflow: hidden; cursor: pointer;
+      }
+      .erd-card:hover { border-color: #9FB3C8; }
+      .erd-card.active { border-color: var(--teal); box-shadow: var(--shadow); }
+      .erd-card.fact { border-color: var(--navy); }
+      .erd-card .erd-head {
+        background: var(--navy); color: #fff; padding: 9px 12px; font-weight: 700; font-size: 14px;
+        display: flex; align-items: center; gap: 8px;
+      }
+      .erd-card.fact .erd-head { background: var(--teal-dark); }
+      .erd-card .erd-kind { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; background: rgba(255,255,255,.2); border-radius: 4px; padding: 1px 6px; margin-left: auto; }
+      .erd-fields { list-style: none; margin: 0; padding: 6px 0; font-size: 13px; }
+      .erd-fields li { padding: 4px 12px; display: flex; align-items: center; gap: 8px; }
+      .erd-fields li + li { border-top: 1px solid #EDF1F5; }
+      .erd-fields .ef-name { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; }
+      .erd-fields .ef-type { margin-left: auto; color: var(--muted); font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+      .key-badge { font-size: 10px; font-weight: 700; letter-spacing: .04em; border-radius: 4px; padding: 1px 5px; }
+      .key-pk { background: var(--navy); color: #fff; }
+      .key-fk { background: var(--amber-bg); color: var(--dup-ink); border: 1px solid #EAC48A; }
+      @media (max-width: 900px) {
+        .erd-grid { grid-template-columns: 1fr; gap: 16px; }
+        .erd-col { gap: 16px; }
+        .erd-svg { display: none; }
+      }
+
+      /* ---------- Modelling: rules ---------- */
+      .rule-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
+      .rule-row:first-of-type { border-top: none; }
+      .rule-row .r-main { flex: 1 1 auto; min-width: 0; }
+      .rule-row .r-name { font-weight: 600; }
+      .rule-row .r-desc { font-size: 13px; color: var(--muted); }
+      .rule-row .r-count { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 18px; min-width: 44px; text-align: right; }
+      .switch { position: relative; flex: 0 0 auto; width: 46px; height: 26px; margin-top: 2px; }
+      .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+      .switch .track {
+        position: absolute; inset: 0; border-radius: 99px; background: #CBD5E1; transition: background .2s;
+        pointer-events: none;
+      }
+      .switch .track::after {
+        content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+        border-radius: 50%; background: #fff; transition: left .2s;
+      }
+      .switch input:checked + .track { background: var(--teal); }
+      .switch input:checked + .track::after { left: 23px; }
+      .switch input:focus-visible + .track { outline: 3px solid var(--navy); outline-offset: 2px; }
+
+      /* ---------- 3D ---------- */
+      .viz3d-layout { display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+      @media (max-width: 1020px) { .viz3d-layout { grid-template-columns: 1fr; } }
+      .canvas-box {
+        position: relative; border: 1px solid var(--line); border-radius: var(--radius);
+        background: #F4F7FA; overflow: hidden; min-height: 420px;
+      }
+      .canvas-box canvas { display: block; width: 100%; height: 460px; touch-action: none; cursor: grab; }
+      .canvas-box canvas:active { cursor: grabbing; }
+      .viz-tooltip {
+        position: absolute; pointer-events: none; display: none; z-index: 5;
+        background: var(--navy-ink); color: #fff; border-radius: 8px; padding: 8px 11px;
+        font-size: 13px; line-height: 1.4; max-width: 240px; box-shadow: var(--shadow);
+      }
+      .viz-tooltip .tt-name { font-weight: 700; }
+      .viz-tooltip .tt-val { color: #A9D6D0; font-variant-numeric: tabular-nums; }
+      .canvas-hint {
+        position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted);
+        background: rgba(255,255,255,.88); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px;
+      }
+      .rank-list { list-style: none; margin: 0; padding: 0; }
+      .rank-list li { margin-bottom: 4px; }
+      .rank-btn {
+        width: 100%; display: flex; align-items: center; gap: 9px; text-align: left; cursor: pointer;
+        border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 11px; min-height: 2.5rem;
+      }
+      .rank-btn:hover { border-color: #9FB3C8; }
+      .rank-btn.active { border-color: var(--teal); background: var(--teal-tint); }
+      .rank-btn .rk-dot { width: 11px; height: 11px; border-radius: 3px; flex: 0 0 auto; }
+      .rank-btn .rk-name { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .rank-btn .rk-val { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+      .ctl-grid { display: grid; gap: 12px; }
+      input[type="range"] { width: 100%; accent-color: var(--teal); min-height: 1.6rem; }
+      .seg { display: flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+      .seg button {
+        flex: 1 1 0; border: none; background: #fff; cursor: pointer; padding: 8px 6px; font-size: 13.5px; font-weight: 500; min-height: 2.5rem;
+      }
+      .seg button + button { border-left: 1px solid var(--line); }
+      .seg button.active { background: var(--navy); color: #fff; font-weight: 600; }
+
+      .foot-note { font-size: 12.5px; color: var(--muted); text-align: center; padding: 0 24px 26px; }
+
+      /* ---------- Mobile ---------- */
+      @media (max-width: 820px) {
+        .layout { flex-direction: column; }
+        .sidebar {
+          flex: none; width: 100%; position: static; padding: 14px 16px 6px;
+          display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+        }
+        .sidebar .nav-label { width: 100%; margin: 6px 0 2px; }
+        .nav-btn { width: auto; flex: 1 1 28%; justify-content: center; margin-bottom: 0; border-color: var(--line); background: #fff; padding: 9px 8px; font-size: 13.5px; }
+        .nav-btn .nav-badge { margin-left: 4px; }
+        .sidebar .side-note, .side-score { display: none; }
+        main { padding: 16px 16px 32px; width: 100%; }
+        .topbar { padding: 10px 16px; }
+        .ba-grid { grid-template-columns: 1fr; }
+        .canvas-box canvas { height: 380px; }
+        .hbar-row { grid-template-columns: 118px 1fr 46px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner { animation: none; }
+        .hbar-fill, .ss-fill, .progress-fill { transition: none; }
+      }
+
+      /* ---- dari v0.3.0: langkah, pager, ringkasan validasi ---- */
+      .langkah { display: flex; flex-wrap: wrap; list-style: none; padding: 0; margin: 0 0 18px; }
+      .langkah li { flex: 1; min-width: 170px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+      .langkah li:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+      .langkah li:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+      .langkah li + li { border-left: none; }
+      .langkah .nomor { width: 24px; height: 24px; flex: none; border-radius: 50%; background: #FFFFFF; border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+      .langkah li.aktif { color: var(--teal); border-color: var(--teal); background: #F0FDFA; }
+      .langkah li.aktif .nomor { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
+      .langkah li.selesai { color: var(--teal); }
+      .langkah li.selesai .nomor { background: var(--teal); color: #FFFFFF; border-color: var(--teal); }
+      .pager { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+      .pager .note { flex: 1; color: var(--muted); font-size: 13px; }
+      .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 12px 0; }
+      .metric { background: #FFFFFF; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+      .metric .label { color: var(--muted); font-size: 13px; }
+      .metric .value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .metric .value.ok { color: var(--teal); }
+      .metric .value.bad { color: #B91C1C; }
+      .lencana { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: var(--radius); border: 1px solid; white-space: nowrap; }
+      .lencana.ok { color: var(--teal); border-color: var(--teal); background: #F0FDFA; }
+      .lencana.bad { color: #991B1B; border-color: #FECACA; background: #FEF2F2; }
+      .bar-valid { display: flex; height: 10px; border-radius: var(--radius); overflow: hidden; background: #FECACA; margin: 12px 0 4px; }
+      .bar-valid span { background: var(--teal); display: block; }
+      .jenis-galat { display: grid; grid-template-columns: 170px 1fr 56px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+      .jenis-galat:last-child { border-bottom: none; }
+      .jenis-galat strong { text-align: right; font-variant-numeric: tabular-nums; }
+      .bar-mini { height: 8px; background: #FFFFFF; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+      .bar-mini span { display: block; height: 100%; background: #B91C1C; }
+      .bar-mini.teal span { background: var(--teal); }
+      .btn-outline { background: #FFFFFF; color: var(--teal); border: 1px solid var(--teal); }
+      .btn-outline:hover { background: #F0FDFA; }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>
+        </div>
+        <div>
+          <h1>InforkesRust</h1>
+          <p>Aplikasi Pengolahan Data Kesehatan &middot; Rust + Axum</p>
         </div>
       </div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn" id="btn-dummy">Muat data dummy (ada kesalahan)</button>
-        <button class="btn btn-outline" id="btn-asli">Muat data asli (bersih)</button>
+      <div class="topbar-right">
+        <span class="ds-pill" id="ds-pill"><span class="dot warn" id="ds-dot"></span><span id="ds-pill-text">Memuat dataset&hellip;</span></span>
+        <span class="ds-pill" id="versi-pill" style="display:none">Versi &hellip;</span>
+        <span class="kelompok-tag">KELOMPOK 1 &middot; INFORMATIKA KESEHATAN</span>
       </div>
-    </div>
-    <div class="panel">
-      <h2>Cara pakai aplikasi ini</h2>
-      <ol class="cara">
-        <li>Muat data di atas (upload file CSV atau Excel, atau pakai data contoh).</li>
-        <li>Buka tab Pemeriksaan Data untuk melihat kualitas data.</li>
-        <li>Buka tab Pembersihan Data, pilih cara menangani nilai kosong, lalu jalankan pembersihan.</li>
-        <li>Unduh dataset hasil pembersihan.</li>
-        <li>Tab Buat Data Dummy dipakai untuk membuat data dummy dari data bersih, lengkap dengan dokumentasi kesalahannya.</li>
-      </ol>
-    </div>
-    <div id="data-tampil"></div>
-  </section>
+    </header>
 
-  <section id="tab-periksa" role="tabpanel" class="hidden">
-    <div id="periksa-tampil">
-      <div class="empty">Belum ada data. Upload file atau muat data contoh di tab Data Masuk.</div>
-    </div>
-  </section>
+    <div class="layout">
+      <nav class="sidebar" aria-label="Navigasi layar">
+        <p class="nav-label">Ringkasan</p>
+        <button class="nav-btn active" data-screen="dashboard" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+          Dashboard
+        </button>
+        <button class="nav-btn" data-screen="data" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+          Data
+          <span class="nav-badge hidden" id="nav-badge-err">0</span>
+        </button>
+        <button class="nav-btn" data-screen="periksa" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+          Pemeriksaan
+        </button>
+        <p class="nav-label">Modelling</p>
+        <button class="nav-btn" data-screen="modelling" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.4"/><circle cx="19" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M7.2 7l3 8.4M16.8 7l-3 8.4M7.4 6h9.2"/></svg>
+          Modelling Data
+        </button>
+        <button class="nav-btn" data-screen="visual3d" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4z"/><path d="M12 12l8-4.6M12 12v9.2M12 12L4 7.4"/></svg>
+          Visualisasi 3D
+        </button>
+        <p class="nav-label">Pengolahan</p>
+        <button class="nav-btn" data-screen="bersihkan" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9.2l-4.2 1.6L12 15.4l-1.8-4.6L6 9.2l4.2-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+          Bersihkan
+        </button>
+        <button class="nav-btn" data-screen="dummy" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.3" fill="#1E293B" stroke="none"/><circle cx="15.5" cy="15.5" r="1.3" fill="#1E293B" stroke="none"/><circle cx="15.5" cy="8.5" r="1.3" fill="#1E293B" stroke="none"/><circle cx="8.5" cy="15.5" r="1.3" fill="#1E293B" stroke="none"/></svg>
+          Buat Data Dummy
+        </button>
 
-  <section id="tab-bersih" role="tabpanel" class="hidden">
-    <div id="bersih-awal">
-      <div class="empty">Belum ada data. Upload file atau muat data contoh di tab Data Masuk.</div>
-    </div>
-    <div class="panel hidden" id="bersih-panel">
-      <h2>Pembersihan data</h2>
-      <div class="field" style="max-width:420px">
-        <label for="strategi">Cara menangani nilai kosong</label>
-        <select id="strategi">
-          <option value="hapus">Hapus baris yang ada nilai kosong</option>
-          <option value="nol">Isi dengan 0</option>
-          <option value="median">Isi dengan median / nilai paling sering muncul</option>
-        </select>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn" id="btn-bersih">Jalankan Pembersihan</button>
-      </div>
-    </div>
-    <div id="bersih-hasil"></div>
-  </section>
+        <div class="side-score" aria-label="Skor kualitas dataset aktif">
+          <div class="ss-label">Skor Kualitas Data</div>
+          <div class="ss-num" id="ss-num">&ndash;</div>
+          <div class="ss-bar"><div class="ss-fill" id="ss-fill" style="width:0%"></div></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px" id="ss-sub">Belum ada data</div>
+        </div>
+        <p class="side-note">Alur presentasi: Dashboard untuk ringkasan, Modelling Data untuk rancangan, Visualisasi 3D untuk eksplorasi, lalu Data &rarr; Bersihkan untuk demo pengolahan.</p>
+      </nav>
 
-  <section id="tab-dummy" role="tabpanel" class="hidden">
-    <div class="panel">
-      <h2>Buat data dummy</h2>
-      <p>Buat data dummy dari data asli Kelompok 1 (342 baris bersih). Kesalahan disebar di baris yang berbeda dan didokumentasikan. Jumlah tiap jenis kesalahan bisa diubah.</p>
-      <div class="row">
-        <div class="field"><label for="d-missing">Missing value</label><input type="number" id="d-missing" min="0" max="50" value="8"></div>
-        <div class="field"><label for="d-dup">Duplikat</label><input type="number" id="d-dup" min="0" max="50" value="6"></div>
-        <div class="field"><label for="d-format">Format tidak konsisten</label><input type="number" id="d-format" min="0" max="50" value="8"></div>
-        <div class="field"><label for="d-tipe">Tipe tidak sesuai</label><input type="number" id="d-tipe" min="0" max="50" value="5"></div>
-        <div class="field"><label for="d-invalid">Nilai tidak valid</label><input type="number" id="d-invalid" min="0" max="50" value="4"></div>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn" id="btn-dummy-buat">Buat Data Dummy</button>
-      </div>
-    </div>
-    <div id="dummy-hasil"></div>
-  </section>
-</main>
+      <main>
+        <ol class="langkah" id="langkah" aria-label="Alur pengolahan data">
+          <li data-langkah="1" class="aktif"><span class="nomor">1</span><span class="nama">Muat Data</span></li>
+          <li data-langkah="2"><span class="nomor">2</span><span class="nama">Periksa Data</span></li>
+          <li data-langkah="3"><span class="nomor">3</span><span class="nama">Bersihkan dan Unduh</span></li>
+        </ol>
 
+        <!-- ================= DASHBOARD ================= -->
+        <section class="screen active" id="screen-dashboard" aria-labelledby="judul-dashboard">
+          <div class="screen-head">
+            <div>
+              <h2 id="judul-dashboard">Dashboard</h2>
+              <p class="lede">Ringkasan kualitas dataset yang sedang aktif. Semua angka di halaman ini dihitung langsung dari data, dan ikut berubah saat dataset diganti atau dibersihkan.</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn small" id="dash-ke-data" type="button">Lihat tabel data</button>
+              <button class="btn small navy" id="dash-ke-3d" type="button">Buka Visualisasi 3D</button>
+            </div>
+          </div>
+
+          <div class="alert" id="dash-alert" role="status"></div>
+
+          <div class="kpis">
+            <div class="kpi">
+              <div class="k-label">Total Baris</div>
+              <div class="k-num" id="kpi-baris">&ndash;</div>
+              <div class="k-sub" id="kpi-baris-sub">dataset aktif</div>
+            </div>
+            <div class="kpi red">
+              <div class="k-label">Total Kesalahan</div>
+              <div class="k-num" id="kpi-salah">&ndash;</div>
+              <div class="k-sub" id="kpi-salah-sub">dari 5 jenis pemeriksaan</div>
+            </div>
+            <div class="kpi teal">
+              <div class="k-label">Baris Bersih</div>
+              <div class="k-num" id="kpi-bersih">&ndash;</div>
+              <div class="k-sub" id="kpi-bersih-sub">tanpa kesalahan apa pun</div>
+            </div>
+            <div class="kpi amber">
+              <div class="k-label">Total SDM Tercatat</div>
+              <div class="k-num" id="kpi-sdm">&ndash;</div>
+              <div class="k-sub">penjumlahan kolom Jumlah yang sah</div>
+            </div>
+          </div>
+
+          <div class="grid-wrap grid-2">
+            <div class="panel">
+              <h3>Skor kualitas data</h3>
+              <p class="panel-sub">Persentase baris bersih terhadap seluruh baris dataset.</p>
+              <div class="donut-wrap">
+                <svg width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="Diagram donat skor kualitas data">
+                  <circle cx="84" cy="84" r="66" fill="none" stroke="#E2E8F0" stroke-width="20"/>
+                  <circle id="donut-arc" cx="84" cy="84" r="66" fill="none" stroke="#0F766E" stroke-width="20"
+                    stroke-linecap="butt" transform="rotate(-90 84 84)" stroke-dasharray="0 415"/>
+                  <text id="donut-pct" x="84" y="80" text-anchor="middle" font-size="30" font-weight="700" fill="#16294B">–</text>
+                  <text x="84" y="102" text-anchor="middle" font-size="12" fill="#5B6B7C">baris bersih</text>
+                </svg>
+                <ul class="legend-list" id="donut-legend"></ul>
+              </div>
+            </div>
+            <div class="panel">
+              <h3>Kesalahan per jenis</h3>
+              <p class="panel-sub">Klik tombol di Data untuk menyaring tabel berdasarkan jenis kesalahan ini.</p>
+              <div id="err-bars"></div>
+            </div>
+          </div>
+
+          <div class="grid-wrap grid-2">
+            <div class="panel">
+              <h3>Total SDM per provinsi</h3>
+              <p class="panel-sub">Agregasi kolom Jumlah yang sah, diurutkan dari terbesar.</p>
+              <div id="prov-bars"></div>
+            </div>
+            <div class="panel">
+              <h3>Status pipeline pengolahan</h3>
+              <p class="panel-sub">Tahap yang sudah dilewati dataset aktif. Rancangan lengkapnya ada di Modelling Data.</p>
+              <div id="dash-pipe"></div>
+              <div class="btn-row" style="margin-top:14px">
+                <button class="btn small primary" id="dash-ke-model" type="button">Lihat modelling &amp; simulasi pipeline</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= DATA ================= -->
+        <section class="screen" id="screen-data" aria-labelledby="judul-data">
+          <div class="screen-head">
+            <div>
+              <h2 id="judul-data">Data</h2>
+              <p class="lede">Unggah dataset CSV atau Excel (.xlsx) fasilitas kesehatan, atau muat data bawaan. Pemeriksaan kualitas berjalan otomatis begitu data masuk.</p>
+            </div>
+          </div>
+
+          <div class="alert" id="data-alert" role="status"></div>
+
+          <div class="panel" id="upload-panel">
+            <div class="dropzone" id="dropzone">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
+              <p class="dz-title">Seret file CSV atau Excel (.xlsx) ke sini, atau pilih dari perangkat</p>
+              <p class="dz-sub">File CSV atau Excel (.xlsx) dengan 4 kolom berikut. Baris pertama harus berisi nama kolom persis seperti ini:</p>
+              <div class="kolom-chips">
+                <span class="chip">Provinsi</span>
+                <span class="chip">Jenis Fasilitas Kesehatan</span>
+                <span class="chip">Jenis SDM</span>
+                <span class="chip">Jumlah</span>
+              </div>
+              <div class="btn-row" style="justify-content:center">
+                <button class="btn primary" id="btn-pilih-file" type="button">Pilih file CSV atau Excel</button>
+                <button class="btn" id="btn-muat-asli" type="button">Muat data asli</button>
+                <button class="btn" id="btn-muat-dummy" type="button">Muat data dummy</button>
+              </div>
+              <input type="file" id="file-input" accept=".csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
+            </div>
+            <div class="btn-row" style="margin-top:14px">
+              <span style="font-size:13.5px;color:var(--muted)">Belum punya file?</span>
+              <button class="link-btn" id="unduh-contoh-asli" type="button">Unduh CSV contoh (data asli)</button>
+              <button class="link-btn" id="unduh-contoh-dummy" type="button">Unduh CSV contoh (data dummy)</button>
+            </div>
+          </div>
+
+          <div class="panel file-summary" id="file-summary">
+            <div class="fs-grid">
+              <div class="fs-item">
+                <div class="fs-label">Nama file</div>
+                <div class="fs-value mono" id="fs-nama">-</div>
+              </div>
+              <div class="fs-item">
+                <div class="fs-label">Jumlah baris</div>
+                <div class="fs-value" id="fs-baris">-</div>
+              </div>
+              <div class="fs-item">
+                <div class="fs-label">Total kesalahan</div>
+                <div class="fs-value" id="fs-salah">-</div>
+              </div>
+              <div class="fs-item">
+                <div class="fs-label">Skor kualitas</div>
+                <div class="fs-value" id="fs-skor">-</div>
+              </div>
+            </div>
+            <div class="btn-row" style="margin-top:14px">
+              <button class="btn small" id="btn-ganti-data" type="button">Ganti data</button>
+              <button class="btn small" id="btn-data-ke-3d" type="button">Lihat di 3D</button>
+              <button class="btn small primary" id="btn-ke-bersihkan" type="button">Lanjut ke Bersihkan</button>
+            </div>
+          </div>
+
+          <div id="hasil-data" class="hidden">
+            <div class="panel">
+              <h3>Hasil pemeriksaan kualitas</h3>
+              <p class="panel-sub">Klik salah satu kartu untuk menyaring tabel ke baris yang bermasalah saja. Gunakan pencarian dan urutan untuk menelusuri data.</p>
+              <div class="cards" id="cards-periksa"></div>
+              <p class="filter-line" id="filter-line"></p>
+              <div class="table-tools">
+                <div class="grow">
+                  <label class="f-label" for="cari-data">Cari dalam tabel</label>
+                  <input class="input" id="cari-data" type="search" placeholder="Nama provinsi, fasilitas, atau jenis SDM&hellip;" style="width:100%" />
+                </div>
+                <div>
+                  <label class="f-label" for="urut-data">Urutkan</label>
+                  <select class="input" id="urut-data">
+                    <option value="asli">Urutan asli</option>
+                    <option value="jumlah-desc">Jumlah terbesar</option>
+                    <option value="jumlah-asc">Jumlah terkecil</option>
+                    <option value="provinsi">Provinsi A&ndash;Z</option>
+                    <option value="salah">Baris bermasalah dulu</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table id="tabel-data">
+                  <thead>
+                    <tr>
+                      <th style="width:52px">No</th>
+                      <th>Provinsi</th>
+                      <th>Jenis Fasilitas Kesehatan</th>
+                      <th>Jenis SDM</th>
+                      <th class="num">Jumlah</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-data"></tbody>
+                </table>
+              </div>
+              <div class="pager" id="pager-data"></div>
+              <p class="table-note" id="tabel-note"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= PEMERIKSAAN ================= -->
+        <section class="screen" id="screen-periksa" aria-labelledby="judul-periksa">
+          <div class="screen-head">
+            <div>
+              <h2 id="judul-periksa">Pemeriksaan Data</h2>
+              <p class="lede">Rincian validasi dataset aktif dari server: ringkasan validasi, galat per jenis, ringkasan per jenis SDM, dan daftar baris bermasalah.</p>
+            </div>
+          </div>
+          <div id="periksa-tampil"></div>
+        </section>
+
+        <!-- ================= MODELLING ================= -->
+        <section class="screen" id="screen-modelling" aria-labelledby="judul-modelling">
+          <div class="screen-head">
+            <div>
+              <h2 id="judul-modelling">Modelling Data</h2>
+              <p class="lede">Rancangan pengolahan data InforkesRust dalam tiga bentuk: pipeline ETL yang bisa disimulasikan, model relasional (ERD) hasil normalisasi 4 kolom CSV, dan aturan validasi yang bisa dinyalakan atau dimatikan untuk melihat dampaknya ke skor kualitas.</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>1 &middot; Pipeline pengolahan (ETL)</h3>
+            <p class="panel-sub">Klik setiap tahap untuk melihat fungsinya, atau jalankan simulasi untuk melihat alur data bergerak dari ekstraksi sampai keluaran. Angka input/output mengikuti dataset aktif.</p>
+            <div class="pipe-scroll">
+              <div class="pipe" id="pipe"></div>
+            </div>
+            <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="pipe-progress"></div></div>
+            <p style="font-size:13px;color:var(--muted);margin:0 0 10px" id="pipe-progress-label">Simulasi belum dijalankan pada dataset ini.</p>
+            <div class="btn-row">
+              <button class="btn primary" id="btn-simulasi" type="button">Jalankan simulasi pipeline</button>
+              <button class="btn" id="btn-simulasi-ulang" type="button">Ulangi dari awal</button>
+            </div>
+            <div class="pipe-detail" id="pipe-detail"></div>
+          </div>
+
+          <div class="panel">
+            <h3>2 &middot; Model relasional (ERD)</h3>
+            <p class="panel-sub">CSV datar 4 kolom dinormalisasi menjadi satu tabel fakta dan tiga tabel dimensi. Klik entitas untuk melihat peran dan contoh nilainya dari dataset aktif.</p>
+            <div class="erd-wrap">
+              <svg class="erd-svg" id="erd-svg" aria-hidden="true"></svg>
+              <div class="erd-grid">
+                <div class="erd-col">
+                  <div class="erd-card" data-erd="provinsi" tabindex="0" role="button" aria-label="Entitas dimensi provinsi">
+                    <div class="erd-head">dim_provinsi <span class="erd-kind">DIMENSI</span></div>
+                    <ul class="erd-fields">
+                      <li><span class="key-badge key-pk">PK</span><span class="ef-name">id_provinsi</span><span class="ef-type">INTEGER</span></li>
+                      <li><span class="ef-name" style="margin-left:30px">nama_provinsi</span><span class="ef-type">TEXT UNIQUE</span></li>
+                    </ul>
+                  </div>
+                  <div class="erd-card" data-erd="faskes" tabindex="0" role="button" aria-label="Entitas dimensi fasilitas kesehatan">
+                    <div class="erd-head">dim_faskes <span class="erd-kind">DIMENSI</span></div>
+                    <ul class="erd-fields">
+                      <li><span class="key-badge key-pk">PK</span><span class="ef-name">id_faskes</span><span class="ef-type">INTEGER</span></li>
+                      <li><span class="ef-name" style="margin-left:30px">jenis_faskes</span><span class="ef-type">TEXT UNIQUE</span></li>
+                    </ul>
+                  </div>
+                </div>
+                <div>
+                  <div class="erd-card fact active" data-erd="fakta" tabindex="0" role="button" aria-label="Entitas tabel fakta kesehatan">
+                    <div class="erd-head">fakta_sdm_kesehatan <span class="erd-kind">FAKTA</span></div>
+                    <ul class="erd-fields">
+                      <li><span class="key-badge key-pk">PK</span><span class="ef-name">id_fakta</span><span class="ef-type">INTEGER</span></li>
+                      <li><span class="key-badge key-fk">FK</span><span class="ef-name">id_provinsi</span><span class="ef-type">INTEGER</span></li>
+                      <li><span class="key-badge key-fk">FK</span><span class="ef-name">id_faskes</span><span class="ef-type">INTEGER</span></li>
+                      <li><span class="key-badge key-fk">FK</span><span class="ef-name">id_sdm</span><span class="ef-type">INTEGER</span></li>
+                      <li><span class="ef-name" style="margin-left:30px">jumlah</span><span class="ef-type">INTEGER &ge; 0</span></li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="erd-col">
+                  <div class="erd-card" data-erd="sdm" tabindex="0" role="button" aria-label="Entitas dimensi SDM">
+                    <div class="erd-head">dim_sdm <span class="erd-kind">DIMENSI</span></div>
+                    <ul class="erd-fields">
+                      <li><span class="key-badge key-pk">PK</span><span class="ef-name">id_sdm</span><span class="ef-type">INTEGER</span></li>
+                      <li><span class="ef-name" style="margin-left:30px">jenis_sdm</span><span class="ef-type">TEXT UNIQUE</span></li>
+                    </ul>
+                  </div>
+                  <div class="erd-card" data-erd="mentah" tabindex="0" role="button" aria-label="Entitas data mentah CSV">
+                    <div class="erd-head" style="background:var(--amber)">data_mentah_csv <span class="erd-kind">SUMBER</span></div>
+                    <ul class="erd-fields">
+                      <li><span class="ef-name">Provinsi</span><span class="ef-type">TEXT</span></li>
+                      <li><span class="ef-name">Jenis Fasilitas Kesehatan</span><span class="ef-type">TEXT</span></li>
+                      <li><span class="ef-name">Jenis SDM</span><span class="ef-type">TEXT</span></li>
+                      <li><span class="ef-name">Jumlah</span><span class="ef-type">TEXT &rarr; INT</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pipe-detail" id="erd-detail" style="border-left-color:var(--navy)"></div>
+          </div>
+
+          <div class="panel">
+            <h3>3 &middot; Model aturan validasi</h3>
+            <p class="panel-sub">Setiap aturan memeriksa satu jenis kesalahan. Matikan aturan untuk memodelkan apa yang terjadi pada skor kualitas bila pemeriksaan itu tidak dijalankan. Hitungan mengikuti dataset aktif.</p>
+            <div id="rules-list"></div>
+            <div class="ba-grid" style="margin-top:16px;margin-bottom:0">
+              <div class="ba-box">
+                <div class="ba-title">Dengan semua aturan aktif</div>
+                <div class="ba-stats">
+                  <div><div class="ba-num" id="rule-total-on">-</div><div class="ba-lab">kesalahan terdeteksi</div></div>
+                  <div><div class="ba-num" id="rule-skor-on">-</div><div class="ba-lab">skor kualitas</div></div>
+                </div>
+              </div>
+              <div class="ba-box after">
+                <div class="ba-title">Sesuai aturan yang dipilih</div>
+                <div class="ba-stats">
+                  <div><div class="ba-num" id="rule-total-sel">-</div><div class="ba-lab">kesalahan terdeteksi</div></div>
+                  <div><div class="ba-num" id="rule-skor-sel">-</div><div class="ba-lab">skor kualitas tampak</div></div>
+                </div>
+              </div>
+            </div>
+            <p class="table-note" id="rule-note"></p>
+          </div>
+        </section>
+
+        <!-- ================= VISUALISASI 3D ================= -->
+        <section class="screen" id="screen-visual3d" aria-labelledby="judul-3d">
+          <div class="screen-head">
+            <div>
+              <h2 id="judul-3d">Visualisasi 3D</h2>
+              <p class="lede">Model tiga dimensi dari dataset aktif: setiap batang adalah total Jumlah SDM pada satu kelompok. Seret untuk memutar, gulir untuk memperbesar, arahkan kursor ke batang untuk detail, dan klik peringkat di kanan untuk menyorot batang.</p>
+            </div>
+          </div>
+
+          <div class="alert" id="viz-alert" role="status"></div>
+
+          <div class="viz3d-layout">
+            <div>
+              <div class="canvas-box" id="canvas-box">
+                <div class="viz-tooltip" id="viz-tooltip"></div>
+                <span class="canvas-hint">Seret: putar &middot; Roda mouse / cubit: zoom &middot; Klik batang: sorot</span>
+              </div>
+              <div class="panel" style="margin-top:18px">
+                <h3>Kontrol tampilan</h3>
+                <div class="ctl-grid">
+                  <div>
+                    <label class="f-label" for="viz-dataset">Dataset yang divisualkan</label>
+                    <select class="input" id="viz-dataset" style="width:100%">
+                      <option value="aktif">Dataset aktif</option>
+                      <option value="asli">Data asli (342 baris bersih)</option>
+                      <option value="dummy">Data dummy (348 baris, 31 kesalahan)</option>
+                      <option value="bersih">Hasil bersih dataset aktif</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="f-label">Kelompokkan batang berdasarkan</label>
+                    <div class="seg" id="viz-group-seg" role="group" aria-label="Pengelompokan batang 3D">
+                      <button type="button" data-group="provinsi" class="active">Provinsi</button>
+                      <button type="button" data-group="faskes">Jenis Faskes</button>
+                      <button type="button" data-group="sdm">Jenis SDM</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="f-label" for="viz-skala">Skala tinggi batang: <span id="viz-skala-val" class="mono">1.0&times;</span></label>
+                    <input type="range" id="viz-skala" min="40" max="180" value="100" />
+                  </div>
+                  <div class="btn-row">
+                    <button class="btn small toggle-on" id="viz-rotate" type="button" aria-pressed="true">Putar otomatis: Aktif</button>
+                    <button class="btn small" id="viz-view-depan" type="button">Tampak depan</button>
+                    <button class="btn small" id="viz-view-atas" type="button">Tampak atas</button>
+                    <button class="btn small" id="viz-view-iso" type="button">Isometrik</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="panel" style="margin-bottom:0">
+              <h3>Peringkat kelompok</h3>
+              <p class="panel-sub" id="rank-sub">Total Jumlah per provinsi, terbesar ke terkecil.</p>
+              <ol class="rank-list" id="rank-list"></ol>
+              <p class="table-note" id="rank-note"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= BERSIHKAN ================= -->
+        <section class="screen" id="screen-bersihkan" aria-labelledby="judul-bersihkan">
+          <div class="screen-head">
+            <div>
+              <h2 id="judul-bersihkan">Bersihkan</h2>
+              <p class="lede">Satu klik untuk membersihkan dataset yang aktif. Pilih strategi penanganan nilai bermasalah, lalu jalankan.</p>
+            </div>
+          </div>
+
+          <div class="alert" id="clean-alert" role="status"></div>
+
+          <div class="empty-box" id="clean-empty">
+            <p style="margin:0 0 12px">Belum ada data yang dimuat, jadi belum ada yang bisa dibersihkan.</p>
+            <button class="btn primary" id="btn-ke-data" type="button">Ke layar Data</button>
+          </div>
+
+          <div id="clean-main" class="hidden">
+            <div class="panel">
+              <h3>Strategi pembersihan</h3>
+              <p style="margin:0 0 14px;font-size:14px">Dataset aktif: <strong id="clean-dataset-nama">-</strong> (<span id="clean-dataset-info">-</span>)</p>
+              <div class="strategy-list" role="radiogroup" aria-label="Strategi pembersihan">
+                <label class="strategy">
+                  <input type="radio" name="strategi" value="hapus" checked />
+                  <span>
+                    <span class="st-name">Hapus baris</span>
+                    <span class="st-desc">Baris yang mengandung kesalahan apa pun dibuang. Paling aman untuk laporan akhir.</span>
+                  </span>
+                </label>
+                <label class="strategy">
+                  <input type="radio" name="strategi" value="nol" />
+                  <span>
+                    <span class="st-name">Isi 0</span>
+                    <span class="st-desc">Jumlah yang kosong, bertipe salah, atau tidak valid diisi 0. Format teks distandardkan, duplikat dibuang.</span>
+                  </span>
+                </label>
+                <label class="strategy">
+                  <input type="radio" name="strategi" value="median" />
+                  <span>
+                    <span class="st-name">Isi median / modus</span>
+                    <span class="st-desc">Jumlah yang bermasalah diisi median dari data yang sah, kolom teks diisi modus. Format distandardkan, duplikat dibuang.</span>
+                  </span>
+                </label>
+              </div>
+              <button class="btn primary" id="btn-bersihkan" type="button">Bersihkan</button>
+            </div>
+
+            <div id="clean-hasil" class="hidden">
+              <div class="panel">
+                <h3>Hasil pembersihan</h3>
+                <div class="ba-grid">
+                  <div class="ba-box">
+                    <div class="ba-title">Sebelum</div>
+                    <div class="ba-stats">
+                      <div><div class="ba-num" id="ba-baris-sebelum">-</div><div class="ba-lab">baris</div></div>
+                      <div><div class="ba-num" id="ba-salah-sebelum">-</div><div class="ba-lab">kesalahan</div></div>
+                    </div>
+                  </div>
+                  <div class="ba-box after">
+                    <div class="ba-title">Sesudah</div>
+                    <div class="ba-stats">
+                      <div><div class="ba-num" id="ba-baris-sesudah">-</div><div class="ba-lab">baris</div></div>
+                      <div><div class="ba-num" id="ba-salah-sesudah">-</div><div class="ba-lab">kesalahan</div></div>
+                    </div>
+                  </div>
+                </div>
+                <h3 style="margin-top:4px">Perbandingan visual</h3>
+                <div id="ba-chart"></div>
+                <h3 style="margin-top:14px">Log perubahan</h3>
+                <ul class="log-list" id="clean-log"></ul>
+                <div class="btn-row" style="margin-top:16px">
+                  <button class="btn primary" id="btn-unduh-bersih" type="button">Unduh CSV bersih</button>
+                  <button class="btn" id="btn-bersih-ke-3d" type="button">Lihat hasil di 3D</button>
+                </div>
+              </div>
+              <div class="panel">
+                <h3>Tabel hasil bersih</h3>
+                <div class="table-tools" style="margin-bottom:12px"><div class="grow"><label class="f-label" for="cari-bersih">Cari di tabel bersih</label><input class="input" id="cari-bersih" type="search" placeholder="Nama provinsi, fasilitas, atau jenis SDM&hellip;" style="width:100%" /></div></div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th style="width:52px">No</th>
+                        <th>Provinsi</th>
+                        <th>Jenis Fasilitas Kesehatan</th>
+                        <th>Jenis SDM</th>
+                        <th class="num">Jumlah</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-bersih"></tbody>
+                  </table>
+                </div>
+                <div class="pager" id="pager-bersih"></div>
+                <p class="table-note" id="note-bersih"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= DUMMY ================= -->
+        <section class="screen" id="screen-dummy" aria-labelledby="judul-dummy">
+          <div class="screen-head">
+            <div>
+              <h2 id="judul-dummy">Buat Data Dummy</h2>
+              <p class="lede">Buat dataset latihan dari data asli 342 baris dengan jumlah kesalahan yang disuntikkan sesuai kebutuhan demo. Dokumentasi setiap kesalahan tampil di layar yang sama.</p>
+            </div>
+          </div>
+
+          <div class="alert" id="dummy-alert" role="status"></div>
+
+          <div class="panel">
+            <h3>Jumlah kesalahan yang disuntikkan</h3>
+            <p class="panel-sub">Total kesalahan terpilih: <strong id="dummy-total-live">31</strong> &middot; perkiraan baris hasil: <strong id="dummy-baris-live">348</strong> (342 + duplikat). Nilai bawaan menghasilkan tepat 348 baris dengan 31 kesalahan.</p>
+            <div class="form-grid">
+              <div class="field">
+                <label for="in-missing">Nilai kosong (missing)</label>
+                <input type="number" id="in-missing" min="0" max="60" value="8" />
+              </div>
+              <div class="field">
+                <label for="in-duplikat">Baris duplikat</label>
+                <input type="number" id="in-duplikat" min="0" max="60" value="6" />
+              </div>
+              <div class="field">
+                <label for="in-format">Format tidak konsisten</label>
+                <input type="number" id="in-format" min="0" max="60" value="8" />
+              </div>
+              <div class="field">
+                <label for="in-tipe">Tipe data tidak sesuai</label>
+                <input type="number" id="in-tipe" min="0" max="60" value="5" />
+              </div>
+              <div class="field">
+                <label for="in-invalid">Nilai tidak valid</label>
+                <input type="number" id="in-invalid" min="0" max="60" value="4" />
+              </div>
+              <div class="field">
+                <label for="in-seed">Seed</label>
+                <input type="number" id="in-seed" min="0" max="999999" value="42" />
+                <div class="hint">Seed yang sama menghasilkan data yang sama.</div>
+              </div>
+            </div>
+            <button class="btn primary" id="btn-buat-dummy" type="button">Buat data dummy</button>
+          </div>
+
+          <div id="dummy-hasil" class="hidden">
+            <div class="panel">
+              <h3>Dokumentasi kesalahan yang disuntikkan</h3>
+              <p style="margin:0 0 12px;font-size:14px" id="dummy-ringkasan">-</p>
+              <ul class="doc-list" id="dummy-docs"></ul>
+              <div class="btn-row" style="margin-top:16px">
+                <button class="btn primary" id="btn-unduh-dummy" type="button">Unduh CSV dummy</button>
+                <button class="btn" id="btn-unduh-dok" type="button">Unduh dokumentasi (TXT)</button>
+                <button class="btn" id="btn-dummy-ke-data" type="button">Muat ke layar Data</button>
+              </div>
+            </div>
+            <div class="panel">
+              <h3>Tabel data dummy</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:52px">No</th>
+                      <th>Provinsi</th>
+                      <th>Jenis Fasilitas Kesehatan</th>
+                      <th>Jenis SDM</th>
+                      <th class="num">Jumlah</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-dummy"></tbody>
+                </table>
+              </div>
+              <p class="table-note" id="note-dummy"></p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <p class="foot-note">Mockup interaktif InforkesRust &middot; Kelompok 1 &middot; Angka acuan terverifikasi: data asli 342 baris / 0 kesalahan &middot; data dummy 348 baris / 31 kesalahan &middot; hasil bersih dari dummy 325 baris / 0 kesalahan (strategi Hapus baris).</p>
+
+    
+<script src="/static/three.min.js"></script>
+
+    
 <script>
-const $ = (id) => document.getElementById(id);
-const PER_HALAMAN = 50;
-const state = {
-  csv: null, file: null, isXlsx: false, nama: "",
-  laporan: null, baris: [], bersih: null,
-  filterData: "", filterBersih: "", halData: 1, halBersih: 1,
-};
 
-const ikonCentang = '<svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" stroke="#0F766E" stroke-width="1.5"/><path d="M5 8.2l2 2 4-4.4" stroke="#0F766E" stroke-width="1.5" stroke-linecap="round"/></svg>';
+      "use strict";
 
-function tampilPesan(html, jenis) {
-  $("pesan").innerHTML = html ? `<div class="${jenis}">${html}</div>` : "";
-}
-function esc(s) {
-  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-function kartuMetrik(label, nilai, kelas) {
-  return `<div class="metric"><div class="label">${label}</div><div class="value ${kelas || ""}">${nilai}</div></div>`;
-}
-function setSedang(el, sedang) {
-  if (el) el.disabled = sedang;
-}
+      /* ================= Data dasar ================= */
+      // Daftar kanonis dari data asli Kelompok 1 (data_asli_kelompok1.csv,
+      // 342 baris). Dipakai kanonis() untuk agregat dan penanda sel format.
+      var PROVINSI = ["Aceh","Bali","Banten","Bengkulu","DI Yogyakarta","DKI Jakarta","Gorontalo","Jambi","Jawa Barat","Jawa Tengah","Jawa Timur","Kalimantan Barat","Kalimantan Selatan","Kalimantan Tengah","Kalimantan Timur","Kalimantan Utara","Kepulauan Bangka Belitung","Kepulauan Riau","Lampung","Maluku","Maluku Utara","Nusa Tenggara Barat","Nusa Tenggara Timur","Papua","Papua Barat","Papua Barat Daya","Papua Pegunungan","Papua Selatan","Papua Tengah","Riau","Sulawesi Barat","Sulawesi Selatan","Sulawesi Tengah","Sulawesi Tenggara","Sulawesi Utara","Sumatera Barat","Sumatera Selatan","Sumatera Utara"];
+      var FASKES = ["Fasilitas Kesehatan Lainnya","Puskesmas","Rumah Sakit"];
+      var SDM = ["Tenaga Ahli Teknologi Laboratorium Medik","Tenaga Keterapian Fisik","Tenaga Psikologi Klinis"];
+      var KOLOM = ["Provinsi","Jenis Fasilitas Kesehatan","Jenis SDM","Jumlah"];
+      var LABEL_SALAH = { missing: "kosong", format: "format", tipe: "tipe", invalid: "tidak valid" };
+      var WARNA_KELOMPOK = ["#0F766E","#1F3864","#B45309","#0E7490","#3F6212","#7C2D12","#155E75","#166534","#854D0E","#334155","#0B5A53","#365314"];
 
-/** Indeks baris yang bermasalah: duplikat, tipe, tidak valid, atau ada sel kosong. */
-function barisBermasalah() {
-  const l = state.laporan;
-  if (!l) return new Set();
-  const buruk = new Set(l.duplikat_baris);
-  l.tipe_per_kolom.forEach(([, idx]) => idx.forEach((i) => buruk.add(i)));
-  l.invalid_per_kolom.forEach(([, idx]) => idx.forEach((i) => buruk.add(i)));
-  state.baris.forEach((b, i) => {
-    if ([b.provinsi, b.fasilitas, b.sdm, b.jumlah].some((v) => !String(v ?? "").trim())) buruk.add(i);
-  });
-  return buruk;
-}
+      function fmt(n) { return Number(n).toLocaleString("id-ID"); }
+      function escapeHTML(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      }
 
-function perbaruiLangkah() {
-  const items = document.querySelectorAll("#langkah li");
-  items.forEach((li) => li.classList.remove("aktif", "selesai"));
-  if (!state.laporan) {
-    items[0].classList.add("aktif");
-  } else if (!state.bersih) {
-    items[0].classList.add("selesai");
-    items[1].classList.add("aktif");
-  } else {
-    items[0].classList.add("selesai");
-    items[1].classList.add("selesai");
-    items[2].classList.add("selesai");
-  }
-}
+      /* ================= Pemeriksaan ================= */
+      function kanonis(nilai, daftar) {
+        var v = String(nilai).trim().toLowerCase();
+        for (var i = 0; i < daftar.length; i++) {
+          if (daftar[i].toLowerCase() === v) return daftar[i];
+        }
+        return null;
+      }
+      function periksa(rows) {
+        var totals = { missing: 0, duplikat: 0, format: 0, tipe: 0, invalid: 0, total: 0 };
+        var seen = {};
+        var hasil = rows.map(function (r, idx) {
+          var errs = {};
+          ["provinsi", "faskes", "sdm", "jumlah"].forEach(function (f) {
+            if (String(r[f]).trim() === "") { errs[f] = "missing"; totals.missing++; }
+          });
+          [["provinsi", PROVINSI], ["faskes", FASKES], ["sdm", SDM]].forEach(function (pas) {
+            var f = pas[0];
+            if (!errs[f] && kanonis(r[f], pas[1]) !== r[f]) { errs[f] = "format"; totals.format++; }
+          });
+          if (!errs.jumlah) {
+            var v = String(r.jumlah).trim();
+            // Selaras dengan parse_angka server (Rust f64): desimal seperti
+            // "12.5" sah sebagai angka; hanya teks yang gagal diurai yang tipe,
+            // dan hanya negatif yang tidak valid.
+            if (isNaN(Number(v))) { errs.jumlah = "tipe"; totals.tipe++; }
+            else if (Number(v) < 0) { errs.jumlah = "invalid"; totals.invalid++; }
+          }
+          var key = r.provinsi + "|" + r.faskes + "|" + r.sdm + "|" + String(r.jumlah);
+          var dup = false;
+          if (seen[key]) { dup = true; totals.duplikat++; } else { seen[key] = true; }
+          return { errs: errs, dup: dup, idx: idx };
+        });
+        totals.total = totals.missing + totals.duplikat + totals.format + totals.tipe + totals.invalid;
+        return { perBaris: hasil, totals: totals };
+      }
+      function barisBermasalah(info) {
+        return info.dup || Object.keys(info.errs).length > 0;
+      }
+      function cocokFilter(info, filter) {
+        if (filter === "semua") return true;
+        if (filter === "duplikat") return info.dup;
+        return Object.keys(info.errs).some(function (f) { return info.errs[f] === filter; });
+      }
+      function skorKualitas(rows, cek) {
+        if (!rows.length) return 0;
+        var bersih = cek.perBaris.filter(function (i) { return !barisBermasalah(i); }).length;
+        return Math.round((bersih / rows.length) * 1000) / 10;
+      }
+      function agregat(rows, kunci) {
+        var map = {}, urutan = [];
+        rows.forEach(function (r) {
+          var v = String(r.jumlah).trim();
+          if (!/^\d+$/.test(v)) return;
+          var k = kanonis(r[kunci], kunci === "provinsi" ? PROVINSI : kunci === "faskes" ? FASKES : SDM) || r[kunci];
+          if (!(k in map)) { map[k] = { nama: k, total: 0, baris: 0 }; urutan.push(map[k]); }
+          map[k].total += parseInt(v, 10);
+          map[k].baris++;
+        });
+        return urutan.sort(function (a, b) { return b.total - a.total; });
+      }
+      function totalSDM(rows) {
+        return agregat(rows, "provinsi").reduce(function (s, g) { return s + g.total; }, 0);
+      }
 
-function saringDenganIndeks(baris, kata) {
-  const q = kata.trim().toLowerCase();
-  const semua = baris.map((b, i) => ({ b, i }));
-  if (!q) return semua;
-  return semua.filter(({ b }) => [b.provinsi, b.fasilitas, b.sdm, b.jumlah].join(" ").toLowerCase().includes(q));
-}
+      /* ================= Render tabel ================= */
+      function selHTML(nilai, jenisSalah, tagDup) {
+        var teks = String(nilai) === "" ? "(kosong)" : String(nilai);
+        var aman = escapeHTML(teks);
+        var tambahan = "";
+        if (jenisSalah) tambahan += "<span class=\"tag tag-err\">" + LABEL_SALAH[jenisSalah] + "</span>";
+        if (tagDup) tambahan += "<span class=\"tag tag-dup\">duplikat</span>";
+        if (jenisSalah) return "<td class=\"cell-err\">" + aman + tambahan + "</td>";
+        return "<td>" + aman + tambahan + "</td>";
+      }
+      function renderTabelIndeks(tbody, rows, cek, indeks) {
+        var html = "";
+        indeks.forEach(function (i) {
+          var r = rows[i], info = cek.perBaris[i];
+          html += "<tr" + (info.dup ? " class=\"row-dup\"" : "") + ">" +
+            "<td class=\"rownum\">" + (i + 1) + "</td>" +
+            selHTML(r.provinsi, info.errs.provinsi, info.dup) +
+            selHTML(r.faskes, info.errs.faskes, false) +
+            selHTML(r.sdm, info.errs.sdm, false) +
+            selHTML(r.jumlah, info.errs.jumlah, false) +
+            "</tr>";
+        });
+        tbody.innerHTML = html || "<tr><td colspan=\"5\" style=\"text-align:center;color:var(--muted);padding:22px\">Tidak ada baris yang cocok.</td></tr>";
+        return indeks.length;
+      }
+      function pasangPager(id, totalHal, hal, totalBaris, awal, gantiHal) {
+        var wadah = document.getElementById(id);
+        if (!wadah) return;
+        if (totalHal <= 1) { wadah.innerHTML = ""; return; }
+        wadah.innerHTML = "<button class=\"btn btn-outline\" type=\"button\" data-arah=\"-1\"" + (hal <= 1 ? " disabled" : "") + ">Sebelumnya</button>" +
+          "<span class=\"note\">Halaman " + hal + " dari " + totalHal + " — menampilkan " + (totalBaris ? awal + 1 : 0) + "–" + Math.min(awal + PER_HALAMAN, totalBaris) + " dari " + fmt(totalBaris) + " baris</span>" +
+          "<button class=\"btn btn-outline\" type=\"button\" data-arah=\"1\"" + (hal >= totalHal ? " disabled" : "") + ">Berikutnya</button>";
+        wadah.querySelectorAll("[data-arah]").forEach(function (btn) {
+          btn.addEventListener("click", function () { gantiHal(hal + parseInt(btn.dataset.arah, 10)); });
+        });
+      }
+            function renderTabelBersih(tbody, rows, mulai) {
+        var html = "";
+        rows.forEach(function (r, i) {
+          html += "<tr><td class=\"rownum\">" + (mulai + i + 1) + "</td><td>" + escapeHTML(r.provinsi) + "</td><td>" + escapeHTML(r.faskes) + "</td><td>" + escapeHTML(r.sdm) + "</td><td>" + escapeHTML(r.jumlah) + "</td></tr>";
+        });
+        tbody.innerHTML = html;
+      }
+      function renderTabelBersihPaged() {
+        if (!state.hasilBersih) return;
+        var rows = state.hasilBersih;
+        if (state.cariBersih) {
+          var q = state.cariBersih.toLowerCase();
+          rows = rows.filter(function (r) {
+            return (r.provinsi + " " + r.faskes + " " + r.sdm + " " + r.jumlah).toLowerCase().indexOf(q) >= 0;
+          });
+        }
+        var totalHal = Math.max(1, Math.ceil(rows.length / PER_HALAMAN));
+        state.halBersih = Math.min(Math.max(1, state.halBersih), totalHal);
+        var awal = (state.halBersih - 1) * PER_HALAMAN;
+        renderTabelBersih(document.getElementById("tbody-bersih"), rows.slice(awal, awal + PER_HALAMAN), awal);
+        pasangPager("pager-bersih", totalHal, state.halBersih, rows.length, awal, function (hal) { state.halBersih = hal; renderTabelBersihPaged(); });
+        document.getElementById("note-bersih").textContent = "Menampilkan " + fmt(rows.length ? awal + 1 : 0) + "–" + fmt(Math.min(awal + PER_HALAMAN, rows.length)) + " dari " + fmt(rows.length) + " baris hasil pembersihan.";
+      }
 
-function tabelBaris(baris, opsi) {
-  const maks = opsi.maks || 50;
-  const tampil = baris.slice(0, maks);
-  let html = '<div class="table-wrap"><table><thead><tr><th>No</th><th>Provinsi</th><th>Jenis Fasilitas Kesehatan</th><th>Jenis SDM</th><th>Jumlah</th>';
-  if (opsi.status) html += "<th>Status</th>";
-  html += "</tr></thead><tbody>";
-  const buruk = opsi.buruk || null;
-  tampil.forEach((b, i) => {
-    const noAsli = opsi.nomorAwal ? opsi.nomorAwal + i : i + 1;
-    const idxAsli = opsi.indeks ? opsi.indeks[i] : i;
-    const galat = buruk ? buruk.has(idxAsli) : false;
-    html += `<tr${galat ? ' class="baris-galat"' : ""}><td>${noAsli}</td><td>${esc(b.provinsi)}</td><td>${esc(b.fasilitas)}</td><td>${esc(b.sdm)}</td><td>${esc(b.jumlah)}</td>`;
-    if (opsi.status) html += `<td>${galat ? '<span class="lencana bad">Bermasalah</span>' : '<span class="lencana ok">Valid</span>'}</td>`;
-    html += "</tr>";
-  });
-  html += "</tbody></table></div>";
-  if (baris.length > maks) html += `<p class="note">Menampilkan ${maks} dari ${baris.length} baris. Unduh CSV untuk melihat semuanya.</p>`;
-  return html;
-}
+      /* ================= CSV ================= */
+      function keCSV(rows) {
+        function q(v) {
+          v = String(v);
+          return /[",\n]/.test(v) ? "\"" + v.replace(/"/g, "\"\"") + "\"" : v;
+        }
+        var lines = [KOLOM.join(",")];
+        rows.forEach(function (r) { lines.push([q(r.provinsi), q(r.faskes), q(r.sdm), q(r.jumlah)].join(",")); });
+        return lines.join("\n");
+      }
+      function parseCSV(text) {
+        var rows = [], row = [], cur = "", dalamKutip = false;
+        for (var i = 0; i < text.length; i++) {
+          var c = text[i];
+          if (dalamKutip) {
+            if (c === "\"") {
+              if (text[i + 1] === "\"") { cur += "\""; i++; } else { dalamKutip = false; }
+            } else { cur += c; }
+          } else if (c === "\"") { dalamKutip = true; }
+          else if (c === ",") { row.push(cur); cur = ""; }
+          else if (c === "\n" || c === "\r") {
+            if (c === "\r" && text[i + 1] === "\n") i++;
+            row.push(cur); cur = "";
+            if (row.length > 1 || row[0] !== "") rows.push(row);
+            row = [];
+          } else { cur += c; }
+        }
+        if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+        return rows;
+      }
 
-function tabelBerhalaman(pasangan, kunci, buruk) {
-  const per = PER_HALAMAN;
-  const totalHal = Math.max(1, Math.ceil(pasangan.length / per));
-  let hal = kunci === "data" ? state.halData : state.halBersih;
-  hal = Math.min(Math.max(1, hal), totalHal);
-  if (kunci === "data") state.halData = hal; else state.halBersih = hal;
-  const awal = (hal - 1) * per;
-  const potong = pasangan.slice(awal, awal + per);
-  const html = tabelBaris(potong.map((p) => p.b), {
-    maks: per, status: true, nomorAwal: awal + 1,
-    indeks: potong.map((p) => p.i), buruk,
-  });
-  return html + `<div class="pager">
-    <button class="btn btn-outline" data-pager="${kunci}" data-arah="-1" ${hal <= 1 ? "disabled" : ""}>Sebelumnya</button>
-    <span class="note">Halaman ${hal} dari ${totalHal} — menampilkan ${pasangan.length ? awal + 1 : 0}–${Math.min(awal + per, pasangan.length)} dari ${pasangan.length} baris</span>
-    <button class="btn btn-outline" data-pager="${kunci}" data-arah="1" ${hal >= totalHal ? "disabled" : ""}>Berikutnya</button>
-  </div>`;
-}
+      /* ================= API server ================= */
+      // Semua data (periksa, bersihkan, dummy, contoh) dihitung server
+      // (src/logic.rs). Lapisan ini hanya memanggil API dan memetakan
+      // jawaban JSON ke bentuk yang dipakai layar (cek + baris aplikasi).
+      function barisServerKeApp(b) {
+        return { provinsi: b.provinsi, faskes: b.fasilitas, sdm: b.sdm, jumlah: b.jumlah };
+      }
+      function cekDariLaporan(rows, lap) {
+        // Angka kartu memakai Laporan server (sumber kebenaran). Bendera
+        // per baris dihitung lokal dari barisnya untuk penyorotan tabel,
+        // filter kartu, dan layar aturan validasi.
+        return {
+          perBaris: periksa(rows).perBaris,
+          totals: {
+            missing: lap.missing_total,
+            duplikat: lap.duplikat,
+            format: lap.format_total,
+            tipe: lap.tipe_total,
+            invalid: lap.invalid_total,
+            total: lap.total_kesalahan
+          }
+        };
+      }
+      async function panggilAPI(url, opsi) {
+        var res = await fetch(url, opsi);
+        var data = await res.json().catch(function () { return {}; });
+        if (!res.ok) throw new Error((data && data.error) || ("Server menjawab " + res.status));
+        return data;
+      }
+      async function apiPeriksaCSV(teks) {
+        var data = await panggilAPI("/api/periksa-csv", { method: "POST", headers: { "Content-Type": "text/plain; charset=utf-8" }, body: teks });
+        return { rows: data.baris.map(barisServerKeApp), laporan: data.laporan };
+      }
+      async function apiBersihkanCSV(teks, strategi) {
+        var data = await panggilAPI("/api/bersihkan-csv?strategi=" + encodeURIComponent(strategi), { method: "POST", headers: { "Content-Type": "text/plain; charset=utf-8" }, body: teks });
+        return { sebelum: data.sebelum, sesudah: data.sesudah, log: data.log, rows: data.baris_bersih.map(barisServerKeApp), csv: data.csv_bersih };
+      }
+      async function apiPeriksaMultipart(file) {
+        var form = new FormData();
+        form.append("file", file);
+        var data = await panggilAPI("/api/periksa", { method: "POST", body: form });
+        return { rows: data.baris.map(barisServerKeApp), laporan: data.laporan };
+      }
+      async function apiBersihkanMultipart(file, strategi) {
+        var form = new FormData();
+        form.append("file", file);
+        form.append("strategi", strategi);
+        var data = await panggilAPI("/api/bersihkan", { method: "POST", body: form });
+        return { sebelum: data.sebelum, sesudah: data.sesudah, log: data.log, rows: data.baris_bersih.map(barisServerKeApp), csv: data.csv_bersih };
+      }
+      async function apiDummy(params) {
+        var data = await panggilAPI("/api/dummy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(params) });
+        return { rows: data.baris.map(barisServerKeApp), dokumentasi: data.dokumentasi, csv: data.csv, laporan: data.laporan };
+      }
+      async function apiContoh(nama) {
+        var res = await fetch("/api/contoh/" + nama);
+        if (!res.ok) throw new Error("Contoh " + nama + " tidak bisa dimuat (server menjawab " + res.status + ").");
+        return await res.text();
+      }
+      function unduhTeks(nama, teks, tipe) {
+        var blob = new Blob([teks], { type: tipe || "text/csv;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = nama;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+      }
 
-function renderTabelData() {
-  const wadah = $("tabel-data");
-  if (!wadah) return;
-  wadah.innerHTML = tabelBerhalaman(saringDenganIndeks(state.baris, state.filterData), "data", barisBermasalah());
-  wadah.querySelectorAll("[data-pager]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.halData += parseInt(btn.dataset.arah, 10);
-      renderTabelData();
-    });
-  });
-}
+      /* ================= State & navigasi ================= */
+      var PER_HALAMAN = 50;
+      var state = {
+        dataset: null,
+        cek: null,
+        laporan: null,
+        isXlsx: false,
+        file: null,
+        filter: "semua",
+        cari: "",
+        urut: "asli",
+        halData: 1,
+        halBersih: 1,
+        cariBersih: "",
+        hasilBersih: null,
+        csvBersih: null,
+        dummySet: null,
+        contohAsli: null,
+        contohDummy: null,
+        pipeStep: 0,
+        pipeDone: false,
+        vizGroup: "provinsi",
+        vizDataset: "aktif",
+        vizSelected: null
+      };
 
-function renderTabelBersih() {
-  const wadah = $("tabel-bersih");
-  if (!wadah || !state.bersih) return;
-  wadah.innerHTML = tabelBerhalaman(saringDenganIndeks(state.bersih.baris_bersih, state.filterBersih), "bersih", new Set());
-  wadah.querySelectorAll("[data-pager]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.halBersih += parseInt(btn.dataset.arah, 10);
-      renderTabelBersih();
-    });
-  });
-}
-
-function terapkanHasil(data, nama, file) {
-  state.csv = data.csv || null;
-  state.file = file || null;
-  state.isXlsx = !!file;
-  state.nama = nama;
-  state.laporan = data.laporan;
-  state.baris = data.baris;
-  state.bersih = null;
-  state.filterData = "";
-  state.filterBersih = "";
-  state.halData = 1;
-  state.halBersih = 1;
-  $("bersih-hasil").innerHTML = "";
-  tampilPesan("", "");
-  tampilkanData();
-  tampilkanPeriksa();
-  $("bersih-awal").innerHTML = "";
-  $("bersih-panel").classList.remove("hidden");
-  perbaruiLangkah();
-}
-
-async function muatDariTeks(csvText, nama) {
-  tampilPesan("Memeriksa data&hellip;", "loading");
-  setSedang($("btn-dummy"), true);
-  setSedang($("btn-asli"), true);
-  try {
-    const res = await fetch("/api/periksa-csv", { method: "POST", headers: { "Content-Type": "text/csv" }, body: csvText });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Gagal memeriksa data.");
-    data.csv = csvText;
-    terapkanHasil(data, nama, null);
-  } catch (e) {
-    tampilPesan("Gagal memuat data: " + esc(e.message), "error");
-  } finally {
-    setSedang($("btn-dummy"), false);
-    setSedang($("btn-asli"), false);
-  }
-}
-
-async function muatDariXlsx(file) {
-  tampilPesan("Memeriksa data&hellip;", "loading");
-  setSedang($("file"), true);
-  try {
-    const form = new FormData();
-    form.append("file", file);
-    const res = await fetch("/api/periksa", { method: "POST", body: form });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Gagal memeriksa data.");
-    terapkanHasil(data, file.name, file);
-  } catch (e) {
-    tampilPesan("Gagal memuat data: " + esc(e.message), "error");
-  } finally {
-    setSedang($("file"), false);
-  }
-}
-
-function tampilkanData() {
-  const l = state.laporan;
-  $("data-tampil").innerHTML = `
-    <div class="panel"><h2>Data yang dimasukkan: ${esc(state.nama)}</h2>
-    <div class="metrics">
-      ${kartuMetrik("Jumlah Baris", l.baris)}
-      ${kartuMetrik("Jumlah Kolom", l.kolom.length)}
-      ${kartuMetrik("Total Kesalahan", l.total_kesalahan, l.total_kesalahan ? "bad" : "ok")}
-    </div>
-    <p>Kolom: ${l.kolom.map(esc).join(", ")}</p>
-    <div class="field" style="max-width:420px; margin-bottom:12px">
-      <label for="filter-data">Cari di tabel</label>
-      <input type="search" id="filter-data" placeholder="Cari provinsi, fasilitas, atau SDM…" value="${esc(state.filterData)}">
-    </div>
-    <div id="tabel-data"></div>
-    </div>`;
-  $("filter-data").addEventListener("input", (e) => {
-    state.filterData = e.target.value;
-    state.halData = 1;
-    renderTabelData();
-  });
-  renderTabelData();
-}
-
-function tampilkanPeriksa() {
-  const l = state.laporan;
-  const buruk = barisBermasalah();
-  const valid = l.baris - buruk.size;
-  const persenValid = l.baris ? Math.round((valid / l.baris) * 100) : 0;
-  const jenis = [
-    ["Nilai Kosong", l.missing_total],
-    ["Baris Duplikat", l.duplikat],
-    ["Masalah Format", l.format_total],
-    ["Tipe Tidak Sesuai", l.tipe_total],
-    ["Nilai Tidak Valid", l.invalid_total],
-  ];
-  const maksJenis = Math.max(1, ...jenis.map(([, n]) => n));
-
-  let html = `<div class="panel"><h2>Ringkasan validasi</h2>
-    <div class="metrics">
-      ${kartuMetrik("Total Baris", l.baris)}
-      ${kartuMetrik("Baris Valid", valid, valid === l.baris ? "ok" : "")}
-      ${kartuMetrik("Baris Bermasalah", buruk.size, buruk.size ? "bad" : "ok")}
-      ${kartuMetrik("Persentase Valid", persenValid + "%", persenValid === 100 ? "ok" : "")}
-    </div>
-    <div class="bar-valid" role="img" aria-label="${persenValid} persen baris valid"><span style="width:${persenValid}%"></span></div>
-    <p class="note">${persenValid}% baris valid, ${100 - persenValid}% bermasalah.</p>
-    </div>`;
-
-  html += `<div class="panel"><h2>Galat per jenis</h2>`;
-  jenis.forEach(([nama, n]) => {
-    const lebar = Math.round((n / maksJenis) * 100);
-    html += `<div class="jenis-galat"><span>${esc(nama)}</span><div class="bar-mini"><span style="width:${lebar}%"></span></div><strong>${n}</strong></div>`;
-  });
-  html += `</div>`;
-
-  const perSdm = {};
-  state.baris.forEach((b) => {
-    const k = b.sdm || "Tidak diketahui";
-    if (!perSdm[k]) perSdm[k] = { total: 0, baris: 0 };
-    const n = parseFloat(String(b.jumlah).replace(",", "."));
-    if (!Number.isNaN(n)) perSdm[k].total += n;
-    perSdm[k].baris += 1;
-  });
-  const daftarSdm = Object.entries(perSdm).sort((a, b) => b[1].total - a[1].total);
-  const maksSdm = Math.max(1, ...daftarSdm.map(([, v]) => v.total));
-  html += `<div class="panel"><h2>Ringkasan per Jenis SDM</h2>`;
-  daftarSdm.forEach(([nama, v]) => {
-    const lebar = Math.round((v.total / maksSdm) * 100);
-    html += `<div class="jenis-galat"><span>${esc(nama)}</span><div class="bar-mini teal"><span style="width:${lebar}%"></span></div><strong>${v.total.toLocaleString("id-ID")}</strong></div>
-    <p class="note" style="margin: 0 0 8px;">${v.baris} baris</p>`;
-  });
-  html += `</div>`;
-
-  html += `<div class="metrics">
-    ${kartuMetrik("Baris", l.baris)}
-    ${kartuMetrik("Nilai Kosong", l.missing_total, l.missing_total ? "bad" : "ok")}
-    ${kartuMetrik("Baris Duplikat", l.duplikat, l.duplikat ? "bad" : "ok")}
-    ${kartuMetrik("Nilai Tidak Valid", l.invalid_total, l.invalid_total ? "bad" : "ok")}
-    ${kartuMetrik("Masalah Format", l.format_total, l.format_total ? "bad" : "ok")}
-    ${kartuMetrik("Tipe Tidak Sesuai", l.tipe_total, l.tipe_total ? "bad" : "ok")}
-  </div>`;
-
-  const miss = l.missing_per_kolom.filter(([, n]) => n > 0);
-  html += `<div class="panel"><h2>Nilai kosong per kolom</h2>`;
-  html += miss.length ? "<ul>" + miss.map(([k, n]) => `<li>${esc(k)}: ${n} nilai kosong</li>`).join("") + "</ul>"
-    : '<div class="success">Tidak ada nilai kosong.</div>';
-  html += `</div>`;
-
-  html += `<div class="panel"><h2>Data duplikat</h2>`;
-  if (l.duplikat > 0) {
-    html += `<p>Ada ${l.duplikat} baris duplikat.</p>` + tabelBaris(l.duplikat_grup_baris.map((i) => state.baris[i]), { maks: 50 });
-  } else html += '<div class="success">Tidak ada baris duplikat.</div>';
-  html += `</div>`;
-
-  html += `<div class="panel"><h2>Format tidak konsisten</h2>`;
-  if (l.format_grup.length) {
-    html += "<ul>" + l.format_grup.map((g) => `<li>Kolom <strong>${esc(g.kolom)}</strong>: nilai yang sama ditulis berbeda: ${g.bentuk.map(esc).join(", ")}</li>`).join("") + "</ul>";
-  } else html += '<div class="success">Format sudah konsisten.</div>';
-  html += `</div>`;
-
-  html += `<div class="panel"><h2>Tipe data tidak sesuai</h2>`;
-  if (l.tipe_per_kolom.length) {
-    l.tipe_per_kolom.forEach(([k, idx]) => {
-      html += `<p>Kolom <strong>${esc(k)}</strong>: ${idx.length} nilai teks yang seharusnya angka.</p>` + tabelBaris(idx.map((i) => state.baris[i]), { maks: 50 });
-    });
-  } else html += '<div class="success">Tipe data sudah sesuai.</div>';
-  html += `</div>`;
-
-  html += `<div class="panel"><h2>Nilai tidak valid</h2>`;
-  if (l.invalid_per_kolom.length) {
-    l.invalid_per_kolom.forEach(([k, idx]) => {
-      html += `<p>Kolom <strong>${esc(k)}</strong>: ${idx.length} nilai negatif.</p>` + tabelBaris(idx.map((i) => state.baris[i]), { maks: 50 });
-    });
-  } else html += '<div class="success">Tidak ada nilai tidak valid.</div>';
-  html += `</div>`;
-
-  $("periksa-tampil").innerHTML = html;
-}
-
-async function jalankanBersih() {
-  if (!state.laporan) return;
-  tampilPesan("Membersihkan data&hellip;", "loading");
-  setSedang($("btn-bersih"), true);
-  try {
-    const strategi = $("strategi").value;
-    let res;
-    if (state.isXlsx && state.file) {
-      const form = new FormData();
-      form.append("file", state.file);
-      form.append("strategi", strategi);
-      res = await fetch("/api/bersihkan", { method: "POST", body: form });
-    } else {
-      res = await fetch("/api/bersihkan-csv?strategi=" + encodeURIComponent(strategi), {
-        method: "POST", headers: { "Content-Type": "text/csv" }, body: state.csv,
+      var navBtns = document.querySelectorAll(".nav-btn");
+      function tampilkanLayar(nama) {
+        navBtns.forEach(function (b) { b.classList.toggle("active", b.dataset.screen === nama); });
+        document.querySelectorAll(".screen").forEach(function (s) { s.classList.remove("active"); });
+        document.getElementById("screen-" + nama).classList.add("active");
+        if (nama === "bersihkan") segarkanLayarBersihkan();
+        if (nama === "visual3d") { initViz3D(); refreshViz3D(); }
+        if (nama === "modelling") { requestAnimationFrame(gambarGarisERD); }
+        if (nama === "periksa") renderPeriksa();
+        window.scrollTo({ top: 0 });
+      }
+      navBtns.forEach(function (b) {
+        b.addEventListener("click", function () { tampilkanLayar(b.dataset.screen); });
       });
-    }
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Gagal membersihkan data.");
-    state.bersih = data;
-    state.filterBersih = "";
-    state.halBersih = 1;
-    tampilPesan("Pembersihan selesai.", "success");
-    const s = data.sebelum, a = data.sesudah;
-    $("bersih-hasil").innerHTML = `
-      <div class="panel"><h2>Sebelum dan sesudah pembersihan</h2>
-      <div class="metrics">
-        ${kartuMetrik("Baris", s.baris + " ke " + a.baris)}
-        ${kartuMetrik("Nilai Kosong", s.missing_total + " ke " + a.missing_total, a.missing_total ? "bad" : "ok")}
-        ${kartuMetrik("Baris Duplikat", s.duplikat + " ke " + a.duplikat, a.duplikat ? "bad" : "ok")}
-        ${kartuMetrik("Total Kesalahan", s.total_kesalahan + " ke " + a.total_kesalahan, a.total_kesalahan ? "bad" : "ok")}
-      </div>
-      <h2>Perubahan yang dilakukan</h2>
-      <ul class="log">${data.log.map((x) => `<li>${ikonCentang}${esc(x)}</li>`).join("")}</ul>
-      <h2>Data setelah dibersihkan</h2>
-      <div class="field" style="max-width:420px; margin-bottom:12px">
-        <label for="filter-bersih">Cari di tabel</label>
-        <input type="search" id="filter-bersih" placeholder="Cari provinsi, fasilitas, atau SDM…">
-      </div>
-      <div id="tabel-bersih"></div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn btn-outline" id="btn-unduh-bersih">Unduh dataset hasil pembersihan (CSV)</button>
-      </div>
-      </div>`;
-    $("filter-bersih").addEventListener("input", (e) => {
-      state.filterBersih = e.target.value;
-      state.halBersih = 1;
-      renderTabelBersih();
-    });
-    renderTabelBersih();
-    $("btn-unduh-bersih").addEventListener("click", () => unduhTeks(data.csv_bersih, "data_bersih_kelompok1.csv", "text/csv"));
-    perbaruiLangkah();
-  } catch (e) {
-    tampilPesan("Gagal membersihkan data: " + esc(e.message), "error");
-  } finally {
-    setSedang($("btn-bersih"), false);
-  }
-}
+      document.getElementById("dash-ke-data").addEventListener("click", function () { tampilkanLayar("data"); });
+      document.getElementById("dash-ke-3d").addEventListener("click", function () { tampilkanLayar("visual3d"); });
+      document.getElementById("dash-ke-model").addEventListener("click", function () { tampilkanLayar("modelling"); });
+      document.getElementById("btn-data-ke-3d").addEventListener("click", function () { tampilkanLayar("visual3d"); });
+      document.getElementById("btn-bersih-ke-3d").addEventListener("click", function () {
+        state.vizDataset = "bersih";
+        document.getElementById("viz-dataset").value = "bersih";
+        tampilkanLayar("visual3d");
+      });
 
-function unduhTeks(teks, nama, tipe) {
-  const blob = new Blob([teks], { type: tipe + ";charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = nama;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
+      function tampilkanAlert(id, jenis, html) {
+        var el = document.getElementById(id);
+        el.className = "alert show " + jenis;
+        el.innerHTML = html;
+      }
+      function sembunyikanAlert(id) {
+        var el = document.getElementById(id);
+        el.className = "alert";
+        el.innerHTML = "";
+      }
 
-async function buatDummy() {
-  tampilPesan("Membuat data dummy&hellip;", "loading");
-  setSedang($("btn-dummy-buat"), true);
-  try {
-    const body = {
-      missing: parseInt($("d-missing").value || "0", 10),
-      duplikat: parseInt($("d-dup").value || "0", 10),
-      format: parseInt($("d-format").value || "0", 10),
-      tipe: parseInt($("d-tipe").value || "0", 10),
-      invalid: parseInt($("d-invalid").value || "0", 10),
-      seed: 42,
-    };
-    const res = await fetch("/api/dummy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Gagal membuat data dummy.");
-    tampilPesan("", "");
-    const l = data.laporan;
-    $("dummy-hasil").innerHTML = `
-      <div class="panel"><h2>Data dummy yang dibuat (${data.baris.length} baris)</h2>
-      <div class="metrics">
-        ${kartuMetrik("Nilai Kosong", l.missing_total)}
-        ${kartuMetrik("Baris Duplikat", l.duplikat)}
-        ${kartuMetrik("Masalah Format", l.format_total)}
-        ${kartuMetrik("Tipe Tidak Sesuai", l.tipe_total)}
-        ${kartuMetrik("Nilai Tidak Valid", l.invalid_total)}
-      </div>
-      ${tabelBaris(data.baris, { maks: 100 })}
-      <h2>Dokumentasi kesalahan</h2>
-      <ul class="log">${data.dokumentasi.map((x) => `<li>${ikonCentang}${esc(x)}</li>`).join("")}</ul>
-      <div class="row" style="margin-top:12px">
-        <button class="btn btn-outline" id="btn-unduh-dummy">Unduh data dummy (CSV)</button>
-        <button class="btn btn-outline" id="btn-unduh-dok">Unduh dokumentasi dummy (TXT)</button>
-      </div>
-      </div>`;
-    $("btn-unduh-dummy").addEventListener("click", () => unduhTeks(data.csv, "data_dummy_kelompok1.csv", "text/csv"));
-    $("btn-unduh-dok").addEventListener("click", () => unduhTeks("DOKUMENTASI DATA DUMMY\n\n" + data.dokumentasi.join("\n") + "\n", "dokumentasi_dummy.txt", "text/plain"));
-  } catch (e) {
-    tampilPesan("Gagal membuat data dummy: " + esc(e.message), "error");
-  } finally {
-    setSedang($("btn-dummy-buat"), false);
-  }
-}
+      /* ================= Sinkronisasi global ================= */
+      function sinkronGlobal() {
+        if (!state.dataset) return;
+        var rows = state.dataset.rows, cek = state.cek;
+        var skor = skorKualitas(rows, cek);
+        var bersihCount = cek.perBaris.filter(function (i) { return !barisBermasalah(i); }).length;
 
-document.querySelectorAll(".tabs button").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", "false"));
-    btn.setAttribute("aria-selected", "true");
-    ["tab-data", "tab-periksa", "tab-bersih", "tab-dummy"].forEach((id) => $(id).classList.add("hidden"));
-    $(btn.dataset.tab).classList.remove("hidden");
-  });
-});
+        /* topbar pill */
+        document.getElementById("ds-pill-text").textContent =
+          state.dataset.nama + " · " + fmt(rows.length) + " baris · " + fmt(cek.totals.total) + " kesalahan";
+        document.getElementById("ds-dot").className = "dot" + (cek.totals.total > 0 ? " warn" : "");
 
-$("file").addEventListener("change", async (e) => {
-  const f = e.target.files[0];
-  if (!f) return;
-  if (f.name.toLowerCase().endsWith(".xlsx")) {
-    muatDariXlsx(f);
-  } else {
-    const teks = await f.text();
-    muatDariTeks(teks, f.name);
-  }
-});
-$("btn-dummy").addEventListener("click", async () => {
-  const teks = await (await fetch("/api/contoh/dummy")).text();
-  muatDariTeks(teks, "data_dummy_kelompok1.csv");
-});
-$("btn-asli").addEventListener("click", async () => {
-  const teks = await (await fetch("/api/contoh/asli")).text();
-  muatDariTeks(teks, "data_asli_kelompok1.csv");
-});
-$("btn-bersih").addEventListener("click", jalankanBersih);
-$("btn-dummy-buat").addEventListener("click", buatDummy);
+        /* sidebar skor + badge */
+        document.getElementById("ss-num").textContent = skor.toLocaleString("id-ID") + "%";
+        document.getElementById("ss-fill").style.width = skor + "%";
+        document.getElementById("ss-sub").textContent = fmt(bersihCount) + " dari " + fmt(rows.length) + " baris bersih";
+        var badge = document.getElementById("nav-badge-err");
+        badge.textContent = fmt(cek.totals.total);
+        badge.classList.toggle("hidden", cek.totals.total === 0);
 
-// Versi aplikasi dari /health, tampil di banner.
-fetch("/health")
-  .then((r) => r.json())
-  .then((d) => {
-    if (d && d.versi) {
-      const el = $("versi");
-      el.textContent = "Versi " + d.versi;
-      el.style.display = "inline-block";
-    }
-  })
-  .catch(() => {});
+        /* dashboard KPI */
+        document.getElementById("kpi-baris").textContent = fmt(rows.length);
+        document.getElementById("kpi-baris-sub").textContent = "dari file " + state.dataset.nama;
+        document.getElementById("kpi-salah").textContent = fmt(cek.totals.total);
+        document.getElementById("kpi-salah-sub").textContent = fmt(rows.length - bersihCount) + " baris mengandung kesalahan";
+        document.getElementById("kpi-bersih").textContent = fmt(bersihCount);
+        document.getElementById("kpi-bersih-sub").textContent = "skor kualitas " + skor.toLocaleString("id-ID") + "%";
+        document.getElementById("kpi-sdm").textContent = fmt(totalSDM(rows));
 
-// Muat data contoh otomatis lewat ?contoh=dummy atau ?contoh=asli,
-// sama seperti aplikasi Streamlit sebelumnya.
-const contohParam = new URLSearchParams(location.search).get("contoh");
-if (contohParam === "dummy" || contohParam === "asli") {
-  fetch("/api/contoh/" + contohParam)
-    .then((r) => r.text())
-    .then((teks) => muatDariTeks(teks, contohParam === "dummy" ? "data_dummy_kelompok1.csv" : "data_asli_kelompok1.csv"));
-}
-</script>
-</body>
+        /* donut */
+        var keliling = 2 * Math.PI * 66;
+        var arc = document.getElementById("donut-arc");
+        arc.setAttribute("stroke-dasharray", (keliling * skor / 100).toFixed(1) + " " + keliling.toFixed(1));
+        arc.setAttribute("stroke", cek.totals.total === 0 ? "#0F766E" : skor >= 85 ? "#0F766E" : "#B45309");
+        document.getElementById("donut-pct").textContent = skor.toLocaleString("id-ID") + "%";
+        document.getElementById("donut-legend").innerHTML =
+          "<li><span class=\"sw\" style=\"background:#0F766E\"></span>Baris bersih<span class=\"lg-val\">" + fmt(bersihCount) + "</span></li>" +
+          "<li><span class=\"sw\" style=\"background:#B91C1C\"></span>Baris bermasalah<span class=\"lg-val\">" + fmt(rows.length - bersihCount) + "</span></li>" +
+          "<li><span class=\"sw\" style=\"background:#E2E8F0\"></span>Total baris<span class=\"lg-val\">" + fmt(rows.length) + "</span></li>";
+
+        /* error bars */
+        var t = cek.totals;
+        var defs = [
+          { label: "Nilai kosong", val: t.missing, cls: "red" },
+          { label: "Baris duplikat", val: t.duplikat, cls: "amber" },
+          { label: "Format tidak konsisten", val: t.format, cls: "" },
+          { label: "Tipe tidak sesuai", val: t.tipe, cls: "navy" },
+          { label: "Nilai tidak valid", val: t.invalid, cls: "red" }
+        ];
+        var maxErr = Math.max.apply(null, defs.map(function (d) { return d.val; }).concat([1]));
+        document.getElementById("err-bars").innerHTML = defs.map(function (d) {
+          return "<div class=\"hbar-row\"><span class=\"hb-label\">" + d.label + "</span>" +
+            "<span class=\"hbar-track\"><span class=\"hbar-fill " + d.cls + "\" style=\"display:block;width:" + Math.round(d.val / maxErr * 100) + "%\"></span></span>" +
+            "<span class=\"hb-val\">" + fmt(d.val) + "</span></div>";
+        }).join("");
+
+        /* provinsi bars (6 teratas) */
+        var agg = agregat(rows, "provinsi");
+        var maxP = agg.length ? agg[0].total : 1;
+        document.getElementById("prov-bars").innerHTML = agg.slice(0, 6).map(function (g) {
+          return "<div class=\"hbar-row\"><span class=\"hb-label\">" + escapeHTML(g.nama) + "</span>" +
+            "<span class=\"hbar-track\"><span class=\"hbar-fill\" style=\"display:block;width:" + Math.round(g.total / maxP * 100) + "%\"></span></span>" +
+            "<span class=\"hb-val\">" + fmt(g.total) + "</span></div>";
+        }).join("") + "<p class=\"table-note\" style=\"margin-top:4px\">" + agg.length + " provinsi teragregasi. Bagan lengkap dan model 3D-nya ada di Visualisasi 3D.</p>";
+
+        renderDashPipe();
+        renderPipe();
+        renderRules();
+        segarkanERDDetail(erdAktif);
+        if (vizScene) refreshViz3D();
+      }
+
+      function renderDashPipe() {
+        var ada = !!state.dataset;
+        var sudahBersih = state.hasilBersih !== null;
+        var bersihTotal = ada && state.cek.totals.total === 0;
+        var tahap = [
+          { nama: "Ekstraksi CSV", ok: ada },
+          { nama: "Validasi 5 aturan", ok: ada },
+          { nama: "Pembersihan", ok: sudahBersih || bersihTotal },
+          { nama: "Keluaran CSV bersih", ok: sudahBersih }
+        ];
+        document.getElementById("dash-pipe").innerHTML = tahap.map(function (s, i) {
+          return "<div style=\"display:flex;gap:10px;align-items:flex-start;padding:8px 0;" + (i ? "border-top:1px solid var(--line)" : "") + "\">" +
+            "<span style=\"flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;" +
+            (s.ok ? "background:var(--teal);color:#fff" : "background:var(--panel);border:1px solid var(--line);color:var(--muted)") + "\">" + (s.ok ? "&#10003;" : (i + 1)) + "</span>" +
+            "<span style=\"font-weight:" + (s.ok ? "600" : "500") + "\">" + s.nama + "</span>" +
+            "<span style=\"margin-left:auto;font-size:12.5px;color:" + (s.ok ? "var(--teal-dark)" : "var(--muted)") + "\">" + (s.ok ? "Selesai" : "Menunggu") + "</span></div>";
+        }).join("");
+      }
+
+      /* ================= Layar Data ================= */
+      var el = {
+        alert: "data-alert",
+        uploadPanel: document.getElementById("upload-panel"),
+        fileSummary: document.getElementById("file-summary"),
+        hasil: document.getElementById("hasil-data"),
+        tbody: document.getElementById("tbody-data"),
+        cards: document.getElementById("cards-periksa"),
+        filterLine: document.getElementById("filter-line"),
+        tabelNote: document.getElementById("tabel-note")
+      };
+
+      function muatDataset(nama, rows, laporan) {
+        state.dataset = { nama: nama, rows: rows };
+        state.cek = cekDariLaporan(rows, laporan);
+        state.laporan = laporan;
+        state.isXlsx = false;
+        state.file = null;
+        state.halData = 1;
+        state.halBersih = 1;
+        state.cariBersih = "";
+        state.filter = "semua";
+        state.cari = "";
+        document.getElementById("cari-data").value = "";
+        state.urut = "asli";
+        document.getElementById("urut-data").value = "asli";
+        state.hasilBersih = null;
+        state.csvBersih = null;
+        state.pipeDone = false;
+        document.getElementById("clean-hasil").classList.add("hidden");
+        el.uploadPanel.classList.add("hidden");
+        el.fileSummary.classList.add("show");
+        el.hasil.classList.remove("hidden");
+        document.getElementById("fs-nama").textContent = nama;
+        document.getElementById("fs-baris").textContent = fmt(rows.length) + " baris";
+        var fsSalah = document.getElementById("fs-salah");
+        fsSalah.textContent = fmt(state.cek.totals.total) + " kesalahan";
+        fsSalah.style.color = state.cek.totals.total > 0 ? "var(--err-ink)" : "var(--teal)";
+        document.getElementById("fs-skor").textContent = skorKualitas(rows, state.cek).toLocaleString("id-ID") + "%";
+        if (state.cek.totals.total === 0) {
+          tampilkanAlert(el.alert, "success", "<strong>Data berhasil dimuat dan bersih.</strong> " + fmt(rows.length) + " baris diperiksa, tidak ditemukan kesalahan.");
+        } else {
+          tampilkanAlert(el.alert, "success", "<strong>Data berhasil dimuat.</strong> Ditemukan " + fmt(state.cek.totals.total) + " kesalahan pada " + fmt(rows.length) + " baris. Rinciannya ada di kartu pemeriksaan di bawah.");
+        }
+        renderKartu();
+        renderDataTabel();
+        sinkronGlobal();
+        renderPeriksa();
+        perbaruiLangkah();
+      }
+
+      function renderKartu() {
+        var t = state.cek.totals;
+        var definisi = [
+          { kunci: "semua", label: "Total baris", nilai: state.dataset.rows.length, kelas: "" },
+          { kunci: "missing", label: "Nilai kosong", nilai: t.missing, kelas: t.missing ? "bad" : "good" },
+          { kunci: "duplikat", label: "Baris duplikat", nilai: t.duplikat, kelas: t.duplikat ? "bad" : "good" },
+          { kunci: "format", label: "Format tidak konsisten", nilai: t.format, kelas: t.format ? "bad" : "good" },
+          { kunci: "tipe", label: "Tipe data tidak sesuai", nilai: t.tipe, kelas: t.tipe ? "bad" : "good" },
+          { kunci: "invalid", label: "Nilai tidak valid", nilai: t.invalid, kelas: t.invalid ? "bad" : "good" }
+        ];
+        el.cards.innerHTML = "";
+        definisi.forEach(function (d) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "card " + d.kelas + (state.filter === d.kunci ? " active" : "");
+          b.innerHTML = "<div class=\"card-num\">" + fmt(d.nilai) + "</div><div class=\"card-label\">" + d.label + "</div>";
+          b.addEventListener("click", function () {
+            state.filter = (state.filter === d.kunci) ? "semua" : d.kunci;
+            state.halData = 1;
+            renderKartu();
+            renderDataTabel();
+          });
+          el.cards.appendChild(b);
+        });
+      }
+
+      function indeksTampil() {
+        var rows = state.dataset.rows, cek = state.cek;
+        var idx = rows.map(function (_, i) { return i; });
+        idx = idx.filter(function (i) { return cocokFilter(cek.perBaris[i], state.filter); });
+        if (state.cari) {
+          var q = state.cari.toLowerCase();
+          idx = idx.filter(function (i) {
+            var r = rows[i];
+            return (r.provinsi + " " + r.faskes + " " + r.sdm + " " + r.jumlah).toLowerCase().indexOf(q) >= 0;
+          });
+        }
+        if (state.urut === "jumlah-desc" || state.urut === "jumlah-asc") {
+          var arah = state.urut === "jumlah-desc" ? -1 : 1;
+          idx.sort(function (a, b) {
+            var na = parseInt(rows[a].jumlah, 10), nb = parseInt(rows[b].jumlah, 10);
+            if (isNaN(na)) na = -Infinity; if (isNaN(nb)) nb = -Infinity;
+            return (na - nb) * arah;
+          });
+        } else if (state.urut === "provinsi") {
+          idx.sort(function (a, b) { return rows[a].provinsi.localeCompare(rows[b].provinsi, "id"); });
+        } else if (state.urut === "salah") {
+          idx.sort(function (a, b) {
+            return (barisBermasalah(cek.perBaris[b]) ? 1 : 0) - (barisBermasalah(cek.perBaris[a]) ? 1 : 0);
+          });
+        }
+        return idx;
+      }
+
+            function renderDataTabel() {
+        var idx = indeksTampil();
+        var totalHal = Math.max(1, Math.ceil(idx.length / PER_HALAMAN));
+        state.halData = Math.min(Math.max(1, state.halData), totalHal);
+        var awal = (state.halData - 1) * PER_HALAMAN;
+        renderTabelIndeks(el.tbody, state.dataset.rows, state.cek, idx.slice(awal, awal + PER_HALAMAN));
+        pasangPager("pager-data", totalHal, state.halData, idx.length, awal, function (hal) { state.halData = hal; renderDataTabel(); });
+        var total = state.dataset.rows.length;
+        if (state.filter === "semua" && !state.cari) {
+          el.filterLine.classList.remove("show");
+          el.tabelNote.textContent = "Menampilkan " + fmt(idx.length ? awal + 1 : 0) + "–" + fmt(Math.min(awal + PER_HALAMAN, idx.length)) + " dari " + fmt(total) + " baris. Sel yang bermasalah ditandai warna merah beserta label jenis kesalahannya; baris duplikat ditandai warna oranye.";
+        } else {
+          el.filterLine.classList.add("show");
+          el.filterLine.innerHTML = "Tabel sedang disaring. <button class=\"link-btn\" id=\"reset-filter\" type=\"button\" style=\"padding:4px\">Tampilkan semua baris</button>";
+          document.getElementById("reset-filter").addEventListener("click", function () {
+            state.filter = "semua"; state.cari = "";
+            document.getElementById("cari-data").value = "";
+            state.halData = 1;
+            renderKartu(); renderDataTabel();
+          });
+          el.tabelNote.textContent = "Menampilkan " + fmt(idx.length ? awal + 1 : 0) + "–" + fmt(Math.min(awal + PER_HALAMAN, idx.length)) + " dari " + fmt(idx.length) + " baris yang cocok (dari " + fmt(total) + " baris).";
+        }
+      }
+      document.getElementById("cari-data").addEventListener("input", function () {
+        state.cari = this.value.trim();
+        state.halData = 1;
+        renderDataTabel();
+      });
+      document.getElementById("urut-data").addEventListener("change", function () {
+        state.urut = this.value;
+        state.halData = 1;
+        renderDataTabel();
+      });
+
+            document.getElementById("btn-muat-asli").addEventListener("click", async function () {
+        tampilkanAlert(el.alert, "loading", "<span class=\"spinner\"></span>Memuat data asli dari server...");
+        try {
+          var hasil = await apiPeriksaCSV(await apiContoh("asli"));
+          state.contohAsli = { rows: hasil.rows, laporan: hasil.laporan };
+          muatDataset("data_asli.csv", hasil.rows, hasil.laporan);
+        } catch (e) { tampilkanAlert(el.alert, "error", "<strong>Data asli gagal dimuat.</strong> " + escapeHTML(e.message)); }
+      });
+            document.getElementById("btn-muat-dummy").addEventListener("click", async function () {
+        tampilkanAlert(el.alert, "loading", "<span class=\"spinner\"></span>Memuat data dummy dari server...");
+        try {
+          var hasil = await apiPeriksaCSV(await apiContoh("dummy"));
+          state.contohDummy = { rows: hasil.rows, laporan: hasil.laporan };
+          muatDataset("data_dummy.csv", hasil.rows, hasil.laporan);
+        } catch (e) { tampilkanAlert(el.alert, "error", "<strong>Data dummy gagal dimuat.</strong> " + escapeHTML(e.message)); }
+      });
+      document.getElementById("btn-ganti-data").addEventListener("click", function () {
+        el.uploadPanel.classList.remove("hidden");
+        el.fileSummary.classList.remove("show");
+        el.hasil.classList.add("hidden");
+        sembunyikanAlert(el.alert);
+        document.getElementById("upload-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      document.getElementById("btn-ke-bersihkan").addEventListener("click", function () { tampilkanLayar("bersihkan"); });
+            document.getElementById("unduh-contoh-asli").addEventListener("click", async function () {
+        try { unduhTeks("contoh_data_asli.csv", await apiContoh("asli")); }
+        catch (e) { tampilkanAlert(el.alert, "error", "<strong>Contoh gagal diunduh.</strong> " + escapeHTML(e.message)); }
+      });
+            document.getElementById("unduh-contoh-dummy").addEventListener("click", async function () {
+        try { unduhTeks("contoh_data_dummy.csv", await apiContoh("dummy")); }
+        catch (e) { tampilkanAlert(el.alert, "error", "<strong>Contoh gagal diunduh.</strong> " + escapeHTML(e.message)); }
+      });
+
+      var fileInput = document.getElementById("file-input");
+      var dropzone = document.getElementById("dropzone");
+      document.getElementById("btn-pilih-file").addEventListener("click", function () { fileInput.click(); });
+      dropzone.addEventListener("dragover", function (e) { e.preventDefault(); dropzone.classList.add("dragover"); });
+      dropzone.addEventListener("dragleave", function () { dropzone.classList.remove("dragover"); });
+      dropzone.addEventListener("drop", function (e) {
+        e.preventDefault(); dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files.length) prosesFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener("change", function () {
+        if (fileInput.files.length) prosesFile(fileInput.files[0]);
+        fileInput.value = "";
+      });
+      function galatUnggah(pesan) {
+        tampilkanAlert(el.alert, "error", "<strong>File tidak bisa dimuat.</strong> " + pesan + " Kolom yang benar adalah: Provinsi, Jenis Fasilitas Kesehatan, Jenis SDM, Jumlah.");
+      }
+            function prosesFile(file) {
+        if (/\.xlsx$/i.test(file.name)) {
+          tampilkanAlert(el.alert, "loading", "<span class=\"spinner\"></span>Memeriksa file Excel di server...");
+          apiPeriksaMultipart(file).then(function (hasil) {
+            if (!hasil.rows.length) { galatUnggah("Tidak ada baris data di dalam file."); return; }
+            muatDataset(file.name, hasil.rows, hasil.laporan);
+            state.isXlsx = true;
+            state.file = file;
+          }).catch(function (e) { galatUnggah(escapeHTML(e.message)); });
+          return;
+        }
+        if (!/\.csv$/i.test(file.name)) {
+          galatUnggah("File \"" + escapeHTML(file.name) + "\" bukan CSV atau Excel (.xlsx).");
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = async function () {
+          var teks = String(reader.result);
+          var mentah = parseCSV(teks);
+          if (mentah.length < 2) { galatUnggah("Isi file kosong atau hanya berisi judul kolom."); return; }
+          var header = mentah[0].map(function (h) { return h.trim().toLowerCase(); });
+          var idx = KOLOM.map(function (k) { return header.indexOf(k.toLowerCase()); });
+          if (idx.some(function (x) { return x < 0; })) {
+            galatUnggah("Nama kolom pada baris pertama tidak cocok.");
+            return;
+          }
+          tampilkanAlert(el.alert, "loading", "<span class=\"spinner\"></span>Memeriksa data di server...");
+          try {
+            var hasil = await apiPeriksaCSV(teks);
+            if (!hasil.rows.length) { galatUnggah("Tidak ada baris data di dalam file."); return; }
+            muatDataset(file.name, hasil.rows, hasil.laporan);
+          } catch (e) { galatUnggah(escapeHTML(e.message)); }
+        };
+        reader.onerror = function () { galatUnggah("File tidak bisa dibaca."); };
+        reader.readAsText(file);
+      }
+
+      /* ================= Layar Pemeriksaan (dari v0.3.0) ================= */
+      function barisBermasalahServer() {
+        var l = state.laporan;
+        if (!l) return new Set();
+        var buruk = new Set(l.duplikat_baris || []);
+        (l.tipe_per_kolom || []).forEach(function (pas) { pas[1].forEach(function (i) { buruk.add(i); }); });
+        (l.invalid_per_kolom || []).forEach(function (pas) { pas[1].forEach(function (i) { buruk.add(i); }); });
+        state.dataset.rows.forEach(function (b, i) {
+          if ([b.provinsi, b.faskes, b.sdm, b.jumlah].some(function (v) { return !String(v == null ? "" : v).trim(); })) buruk.add(i);
+        });
+        return buruk;
+      }
+      function tabelBarisHTML(indeks) {
+        var html = "<div class=\"table-wrap\"><table><thead><tr><th style=\"width:52px\">No</th><th>Provinsi</th><th>Jenis Fasilitas Kesehatan</th><th>Jenis SDM</th><th class=\"num\">Jumlah</th></tr></thead><tbody>";
+        indeks.slice(0, 50).forEach(function (i) {
+          var r = state.dataset.rows[i], info = state.cek.perBaris[i];
+          html += "<tr" + (info.dup ? " class=\"row-dup\"" : "") + "><td class=\"rownum\">" + (i + 1) + "</td>" +
+            selHTML(r.provinsi, info.errs.provinsi, info.dup) +
+            selHTML(r.faskes, info.errs.faskes, false) +
+            selHTML(r.sdm, info.errs.sdm, false) +
+            selHTML(r.jumlah, info.errs.jumlah, false) + "</tr>";
+        });
+        html += "</tbody></table></div>";
+        if (indeks.length > 50) html += "<p class=\"table-note\">Menampilkan 50 dari " + fmt(indeks.length) + " baris.</p>";
+        return html;
+      }
+      function renderPeriksa() {
+        var wadah = document.getElementById("periksa-tampil");
+        if (!wadah || !state.laporan || !state.dataset) return;
+        var l = state.laporan;
+        var buruk = barisBermasalahServer();
+        var valid = l.baris - buruk.size;
+        var persenValid = l.baris ? Math.round((valid / l.baris) * 100) : 0;
+        var jenis = [
+          ["Nilai Kosong", l.missing_total],
+          ["Baris Duplikat", l.duplikat],
+          ["Masalah Format", l.format_total],
+          ["Tipe Tidak Sesuai", l.tipe_total],
+          ["Nilai Tidak Valid", l.invalid_total]
+        ];
+        var maksJenis = Math.max.apply(null, jenis.map(function (j) { return j[1]; }).concat([1]));
+        function metrik(label, nilai, kelas) {
+          return "<div class=\"metric\"><div class=\"label\">" + label + "</div><div class=\"value " + (kelas || "") + "\">" + nilai + "</div></div>";
+        }
+        var html = "<div class=\"panel\"><h3>Ringkasan validasi</h3>" +
+          "<div class=\"metrics\">" +
+          metrik("Total Baris", fmt(l.baris)) +
+          metrik("Baris Valid", fmt(valid), valid === l.baris ? "ok" : "") +
+          metrik("Baris Bermasalah", fmt(buruk.size), buruk.size ? "bad" : "ok") +
+          metrik("Persentase Valid", persenValid + "%", persenValid === 100 ? "ok" : "") +
+          "</div>" +
+          "<div class=\"bar-valid\" role=\"img\" aria-label=\"" + persenValid + " persen baris valid\"><span style=\"width:" + persenValid + "%\"></span></div>" +
+          "<p class=\"table-note\">" + persenValid + "% baris valid, " + (100 - persenValid) + "% bermasalah.</p></div>";
+        html += "<div class=\"panel\"><h3>Galat per jenis</h3>";
+        jenis.forEach(function (j) {
+          var lebar = Math.round((j[1] / maksJenis) * 100);
+          html += "<div class=\"jenis-galat\"><span>" + escapeHTML(j[0]) + "</span><div class=\"bar-mini\"><span style=\"width:" + lebar + "%\"></span></div><strong>" + fmt(j[1]) + "</strong></div>";
+        });
+        html += "</div>";
+        var perSdm = {};
+        state.dataset.rows.forEach(function (b) {
+          var k = b.sdm || "Tidak diketahui";
+          if (!perSdm[k]) perSdm[k] = { total: 0, baris: 0 };
+          var n = parseFloat(String(b.jumlah).replace(",", "."));
+          if (!isNaN(n)) perSdm[k].total += n;
+          perSdm[k].baris += 1;
+        });
+        var daftarSdm = Object.keys(perSdm).map(function (k) { return [k, perSdm[k]]; }).sort(function (a, b) { return b[1].total - a[1].total; });
+        var maksSdm = Math.max.apply(null, daftarSdm.map(function (d) { return d[1].total; }).concat([1]));
+        html += "<div class=\"panel\"><h3>Ringkasan per Jenis SDM</h3>";
+        daftarSdm.forEach(function (d) {
+          var lebar = Math.round((d[1].total / maksSdm) * 100);
+          html += "<div class=\"jenis-galat\"><span>" + escapeHTML(d[0]) + "</span><div class=\"bar-mini teal\"><span style=\"width:" + lebar + "%\"></span></div><strong>" + fmt(d[1].total) + "</strong></div>" +
+            "<p class=\"table-note\" style=\"margin:0 0 8px\">" + fmt(d[1].baris) + " baris</p>";
+        });
+        html += "</div>";
+        html += "<div class=\"metrics\">" +
+          metrik("Baris", fmt(l.baris)) +
+          metrik("Nilai Kosong", fmt(l.missing_total), l.missing_total ? "bad" : "ok") +
+          metrik("Baris Duplikat", fmt(l.duplikat), l.duplikat ? "bad" : "ok") +
+          metrik("Nilai Tidak Valid", fmt(l.invalid_total), l.invalid_total ? "bad" : "ok") +
+          metrik("Masalah Format", fmt(l.format_total), l.format_total ? "bad" : "ok") +
+          metrik("Tipe Tidak Sesuai", fmt(l.tipe_total), l.tipe_total ? "bad" : "ok") +
+          "</div>";
+        var miss = (l.missing_per_kolom || []).filter(function (p) { return p[1] > 0; });
+        html += "<div class=\"panel\"><h3>Nilai kosong per kolom</h3>";
+        html += miss.length ? "<ul>" + miss.map(function (p) { return "<li>" + escapeHTML(p[0]) + ": " + fmt(p[1]) + " nilai kosong</li>"; }).join("") + "</ul>"
+          : "<div class=\"alert show success\">Tidak ada nilai kosong.</div>";
+        html += "</div>";
+        html += "<div class=\"panel\"><h3>Data duplikat</h3>";
+        if (l.duplikat > 0) {
+          html += "<p>Ada " + fmt(l.duplikat) + " baris duplikat.</p>" + tabelBarisHTML(l.duplikat_grup_baris || []);
+        } else html += "<div class=\"alert show success\">Tidak ada baris duplikat.</div>";
+        html += "</div>";
+        html += "<div class=\"panel\"><h3>Format tidak konsisten</h3>";
+        if ((l.format_grup || []).length) {
+          html += "<ul>" + l.format_grup.map(function (g) { return "<li>Kolom <strong>" + escapeHTML(g.kolom) + "</strong>: nilai yang sama ditulis berbeda: " + g.bentuk.map(escapeHTML).join(", ") + "</li>"; }).join("") + "</ul>";
+        } else html += "<div class=\"alert show success\">Format sudah konsisten.</div>";
+        html += "</div>";
+        html += "<div class=\"panel\"><h3>Tipe data tidak sesuai</h3>";
+        if ((l.tipe_per_kolom || []).length) {
+          l.tipe_per_kolom.forEach(function (p) {
+            html += "<p>Kolom <strong>" + escapeHTML(p[0]) + "</strong>: " + fmt(p[1].length) + " nilai teks yang seharusnya angka.</p>" + tabelBarisHTML(p[1]);
+          });
+        } else html += "<div class=\"alert show success\">Tipe data sudah sesuai.</div>";
+        html += "</div>";
+        html += "<div class=\"panel\"><h3>Nilai tidak valid</h3>";
+        if ((l.invalid_per_kolom || []).length) {
+          l.invalid_per_kolom.forEach(function (p) {
+            html += "<p>Kolom <strong>" + escapeHTML(p[0]) + "</strong>: " + fmt(p[1].length) + " nilai negatif.</p>" + tabelBarisHTML(p[1]);
+          });
+        } else html += "<div class=\"alert show success\">Tidak ada nilai tidak valid.</div>";
+        html += "</div>";
+        wadah.innerHTML = html;
+      }
+      function perbaruiLangkah() {
+        var items = document.querySelectorAll("#langkah li");
+        if (!items.length) return;
+        items.forEach(function (li) { li.classList.remove("aktif", "selesai"); });
+        if (!state.laporan) {
+          items[0].classList.add("aktif");
+        } else if (!state.hasilBersih) {
+          items[0].classList.add("selesai");
+          items[1].classList.add("aktif");
+        } else {
+          items[0].classList.add("selesai");
+          items[1].classList.add("selesai");
+          items[2].classList.add("selesai");
+        }
+      }
+
+      /* ================= Layar Bersihkan ================= */
+      function segarkanLayarBersihkan() {
+        var kosong = !state.dataset;
+        document.getElementById("clean-empty").classList.toggle("hidden", !kosong);
+        document.getElementById("clean-main").classList.toggle("hidden", kosong);
+        sembunyikanAlert("clean-alert");
+        if (!kosong) {
+          document.getElementById("clean-dataset-nama").textContent = state.dataset.nama;
+          document.getElementById("clean-dataset-info").textContent = fmt(state.dataset.rows.length) + " baris, " + fmt(state.cek.totals.total) + " kesalahan";
+          document.getElementById("btn-bersihkan").disabled = state.cek.totals.total === 0;
+          if (state.cek.totals.total === 0) {
+            tampilkanAlert("clean-alert", "success", "Dataset aktif sudah bersih, tidak ada yang perlu dibersihkan.");
+          }
+        }
+      }
+      document.getElementById("btn-ke-data").addEventListener("click", function () { tampilkanLayar("data"); });
+
+            document.getElementById("btn-bersihkan").addEventListener("click", async function () {
+        var strategi = document.querySelector("input[name=\"strategi\"]:checked").value;
+        var btn = this;
+        btn.disabled = true;
+        tampilkanAlert("clean-alert", "loading", "<span class=\"spinner\"></span>Membersihkan data...");
+        try {
+          var hasil = (state.isXlsx && state.file)
+            ? await apiBersihkanMultipart(state.file, strategi)
+            : await apiBersihkanCSV(keCSV(state.dataset.rows), strategi);
+          state.hasilBersih = hasil.rows;
+          state.csvBersih = hasil.csv;
+          document.getElementById("ba-baris-sebelum").textContent = fmt(hasil.sebelum.baris);
+          document.getElementById("ba-salah-sebelum").textContent = fmt(hasil.sebelum.total_kesalahan);
+          document.getElementById("ba-baris-sesudah").textContent = fmt(hasil.sesudah.baris);
+          document.getElementById("ba-salah-sesudah").textContent = fmt(hasil.sesudah.total_kesalahan);
+          var maxBar = Math.max(hasil.sebelum.baris, hasil.sesudah.baris, 1);
+          var maxSalah = Math.max(hasil.sebelum.total_kesalahan, hasil.sesudah.total_kesalahan, 1);
+          document.getElementById("ba-chart").innerHTML =
+            "<div class=\"ba-chart-row\"><span>Baris sebelum</span><span class=\"hbar-track\"><span class=\"hbar-fill navy\" style=\"display:block;width:" + Math.round(hasil.sebelum.baris / maxBar * 100) + "%\"></span></span><span class=\"hb-val\" style=\"font-weight:700;text-align:right\">" + fmt(hasil.sebelum.baris) + "</span></div>" +
+            "<div class=\"ba-chart-row\"><span>Baris sesudah</span><span class=\"hbar-track\"><span class=\"hbar-fill\" style=\"display:block;width:" + Math.round(hasil.sesudah.baris / maxBar * 100) + "%\"></span></span><span class=\"hb-val\" style=\"font-weight:700;text-align:right\">" + fmt(hasil.sesudah.baris) + "</span></div>" +
+            "<div class=\"ba-chart-row\"><span>Salah sebelum</span><span class=\"hbar-track\"><span class=\"hbar-fill red\" style=\"display:block;width:" + Math.round(hasil.sebelum.total_kesalahan / maxSalah * 100) + "%\"></span></span><span class=\"hb-val\" style=\"font-weight:700;text-align:right\">" + fmt(hasil.sebelum.total_kesalahan) + "</span></div>" +
+            "<div class=\"ba-chart-row\"><span>Salah sesudah</span><span class=\"hbar-track\"><span class=\"hbar-fill\" style=\"display:block;width:" + Math.round(hasil.sesudah.total_kesalahan / maxSalah * 100) + "%\"></span></span><span class=\"hb-val\" style=\"font-weight:700;text-align:right\">" + fmt(hasil.sesudah.total_kesalahan) + "</span></div>";
+          var ul = document.getElementById("clean-log");
+          ul.innerHTML = "";
+          hasil.log.forEach(function (item) {
+            var li = document.createElement("li");
+            li.textContent = item;
+            ul.appendChild(li);
+          });
+          state.halBersih = 1;
+          state.cariBersih = "";
+          var cariBersihEl = document.getElementById("cari-bersih");
+          if (cariBersihEl) cariBersihEl.value = "";
+          renderTabelBersihPaged();
+          document.getElementById("clean-hasil").classList.remove("hidden");
+          tampilkanAlert("clean-alert", "success", "<strong>Pembersihan selesai.</strong> " + fmt(hasil.rows.length) + " baris bersih, " + fmt(hasil.sesudah.total_kesalahan) + " kesalahan tersisa.");
+          state.pipeDone = true;
+          perbaruiLangkah();
+          renderDashPipe();
+          renderPipe();
+          if (vizScene) refreshViz3D();
+        } catch (e) {
+          tampilkanAlert("clean-alert", "error", "<strong>Pembersihan gagal.</strong> " + escapeHTML(e.message));
+        }
+        btn.disabled = false;
+      });
+            document.getElementById("btn-unduh-bersih").addEventListener("click", function () {
+        if (state.csvBersih) unduhTeks("data_bersih.csv", state.csvBersih);
+      });
+      document.getElementById("cari-bersih").addEventListener("input", function () {
+        state.cariBersih = this.value.trim();
+        state.halBersih = 1;
+        renderTabelBersihPaged();
+      });
+
+      /* ================= Layar Dummy ================= */
+      function ambilAngka(id) {
+        var v = parseInt(document.getElementById(id).value, 10);
+        if (isNaN(v) || v < 0) v = 0;
+        if (v > 60) v = 60;
+        return v;
+      }
+      function segarkanLiveDummy() {
+        var total = ambilAngka("in-missing") + ambilAngka("in-duplikat") + ambilAngka("in-format") + ambilAngka("in-tipe") + ambilAngka("in-invalid");
+        document.getElementById("dummy-total-live").textContent = fmt(total);
+        document.getElementById("dummy-baris-live").textContent = fmt(342 + ambilAngka("in-duplikat"));
+      }
+      ["in-missing", "in-duplikat", "in-format", "in-tipe", "in-invalid"].forEach(function (id) {
+        document.getElementById(id).addEventListener("input", segarkanLiveDummy);
+      });
+            document.getElementById("btn-buat-dummy").addEventListener("click", async function () {
+        var params = {
+          missing: ambilAngka("in-missing"),
+          duplikat: ambilAngka("in-duplikat"),
+          format: ambilAngka("in-format"),
+          tipe: ambilAngka("in-tipe"),
+          invalid: ambilAngka("in-invalid"),
+          seed: ambilAngka("in-seed")
+        };
+        var btn = this;
+        btn.disabled = true;
+        tampilkanAlert("dummy-alert", "loading", "<span class=\"spinner\"></span>Membuat data dummy...");
+        try {
+          var d = await apiDummy(params);
+          state.dummySet = d;
+          document.getElementById("dummy-ringkasan").innerHTML =
+            "Dataset berisi <strong>" + fmt(d.rows.length) + " baris</strong> dengan <strong>" + fmt(d.laporan.total_kesalahan) + " kesalahan</strong> yang disuntikkan " +
+            "(nilai kosong " + params.missing + ", duplikat " + params.duplikat + ", format " + params.format + ", tipe " + params.tipe + ", tidak valid " + params.invalid + "), seed " + params.seed + ".";
+          var ul = document.getElementById("dummy-docs");
+          ul.innerHTML = "";
+          if (!d.dokumentasi.length) ul.innerHTML = "<li>Tidak ada kesalahan yang disuntikkan.</li>";
+          d.dokumentasi.forEach(function (teks) {
+            var li = document.createElement("li");
+            li.textContent = teks;
+            ul.appendChild(li);
+          });
+          var cekD = cekDariLaporan(d.rows, d.laporan);
+          var semuaIdx = d.rows.map(function (_, i) { return i; });
+          renderTabelIndeks(document.getElementById("tbody-dummy"), d.rows, cekD, semuaIdx);
+          document.getElementById("note-dummy").textContent = "Menampilkan " + fmt(d.rows.length) + " baris. Sel yang disuntikkan kesalahan ditandai merah beserta labelnya; baris duplikat ditandai oranye.";
+          document.getElementById("dummy-hasil").classList.remove("hidden");
+          sembunyikanAlert("dummy-alert");
+        } catch (e) {
+          tampilkanAlert("dummy-alert", "error", "<strong>Data dummy gagal dibuat.</strong> " + escapeHTML(e.message));
+        }
+        btn.disabled = false;
+      });
+            document.getElementById("btn-unduh-dummy").addEventListener("click", function () {
+        if (state.dummySet) unduhTeks("data_dummy.csv", state.dummySet.csv);
+      });
+      document.getElementById("btn-unduh-dok").addEventListener("click", function () {
+        if (state.dummySet && state.dummySet.dokumentasi) {
+          unduhTeks("dokumentasi_dummy.txt", "DOKUMENTASI DATA DUMMY\n\n" + state.dummySet.dokumentasi.join("\n") + "\n", "text/plain;charset=utf-8");
+        }
+      });
+            document.getElementById("btn-dummy-ke-data").addEventListener("click", function () {
+        if (!state.dummySet) return;
+        tampilkanLayar("data");
+        muatDataset("data_dummy.csv", state.dummySet.rows, state.dummySet.laporan);
+      });
+
+      /* ================= MODELLING: Pipeline ================= */
+      var PIPE_TAHAP = [
+        { nama: "Ekstraksi", sub: "Baca CSV", desc: "File CSV dibaca baris demi baris. Baris pertama wajib berisi 4 nama kolom: Provinsi, Jenis Fasilitas Kesehatan, Jenis SDM, Jumlah. Urutan kolom boleh berbeda karena dicocokkan berdasarkan nama.", masuk: function () { return state.dataset ? fmt(state.dataset.rows.length) + " baris mentah" : "-"; }, keluar: function () { return state.dataset ? fmt(state.dataset.rows.length) + " baris terstruktur" : "-"; } },
+        { nama: "Parsing & Tipe", sub: "TEXT ke INTEGER", desc: "Kolom Jumlah yang semula teks diubah menjadi bilangan bulat. Nilai yang tidak bisa diubah, misalnya \"25 orang\" atau \"banyak\", ditandai sebagai kesalahan tipe dan tidak diteruskan sebagai angka.", masuk: function () { return state.dataset ? fmt(state.dataset.rows.length) + " baris" : "-"; }, keluar: function () { return state.dataset ? fmt(state.dataset.rows.length - state.cek.totals.tipe - state.cek.totals.missing) + " Jumlah valid" : "-"; } },
+        { nama: "Validasi", sub: "5 aturan kualitas", desc: "Lima aturan dijalankan ke semua baris: nilai kosong, duplikat, format tidak konsisten, tipe tidak sesuai, dan nilai tidak valid (negatif atau di atas 10.000). Hasilnya adalah hitungan kesalahan per jenis.", masuk: function () { return state.dataset ? fmt(state.dataset.rows.length) + " baris" : "-"; }, keluar: function () { return state.dataset ? fmt(state.cek.totals.total) + " kesalahan ditemukan" : "-"; } },
+        { nama: "Pembersihan", sub: "3 strategi", desc: "Baris bermasalah ditangani sesuai strategi yang dipilih di layar Bersihkan: hapus baris, isi 0, atau isi median/modus. Format teks distandardkan ke bentuk kanonis dan duplikat dibuang.", masuk: function () { return state.dataset ? fmt(state.dataset.rows.length) + " baris" : "-"; }, keluar: function () { return state.hasilBersih ? fmt(state.hasilBersih.length) + " baris bersih" : "belum dijalankan"; } },
+        { nama: "Keluaran", sub: "CSV bersih", desc: "Dataset hasil pembersihan siap diunduh sebagai CSV bersih dengan struktur 4 kolom yang sama, atau divisualkan sebagai agregat pada Dashboard dan model 3D.", masuk: function () { return state.hasilBersih ? fmt(state.hasilBersih.length) + " baris" : "menunggu pembersihan"; }, keluar: function () { return state.hasilBersih ? "data_bersih.csv" : "-"; } }
+      ];
+      var pipeAktif = 0;
+      var pipeTimer = null;
+
+      function renderPipe() {
+        var wrap = document.getElementById("pipe");
+        wrap.innerHTML = "";
+        PIPE_TAHAP.forEach(function (t, i) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          var cls = "pipe-node";
+          if (i === pipeAktif) cls += " active";
+          if (state.pipeDone && i <= 3) cls += " done";
+          btn.className = cls;
+          btn.setAttribute("data-pipe", i);
+          btn.innerHTML = "<div class=\"pn-step\">Tahap " + (i + 1) + " &middot; " + escapeHTML(t.sub) + "</div>" +
+            "<div class=\"pn-name\">" + escapeHTML(t.nama) + "</div>" +
+            "<div class=\"pn-io\">Masuk: " + t.masuk() + "<br>Keluar: " + t.keluar() + "</div>" +
+            "<div class=\"pn-status\" id=\"pn-status-" + i + "\"></div>";
+          btn.addEventListener("click", function () {
+            pipeAktif = i;
+            renderPipe();
+            renderPipeDetail();
+          });
+          wrap.appendChild(btn);
+          if (i < PIPE_TAHAP.length - 1) {
+            var ar = document.createElement("div");
+            ar.className = "pipe-arrow";
+            ar.textContent = "\u2192";
+            ar.setAttribute("aria-hidden", "true");
+            wrap.appendChild(ar);
+          }
+        });
+        renderPipeDetail();
+      }
+      function renderPipeDetail() {
+        var t = PIPE_TAHAP[pipeAktif];
+        document.getElementById("pipe-detail").innerHTML =
+          "<h4>Tahap " + (pipeAktif + 1) + ": " + escapeHTML(t.nama) + " &middot; " + escapeHTML(t.sub) + "</h4>" +
+          "<p>" + escapeHTML(t.desc) + "</p>" +
+          "<div class=\"pd-meta\"><span>Data masuk: <strong>" + t.masuk() + "</strong></span><span>Data keluar: <strong>" + t.keluar() + "</strong></span></div>";
+      }
+      function hentikanSimulasi() {
+        if (pipeTimer) { clearInterval(pipeTimer); pipeTimer = null; }
+      }
+      function jalankanSimulasi() {
+        if (!state.dataset) {
+          document.getElementById("pipe-progress-label").textContent = "Muat data dulu di layar Data agar simulasi punya angka nyata.";
+          return;
+        }
+        hentikanSimulasi();
+        document.getElementById("btn-simulasi").disabled = true;
+        var langkah = 0;
+        document.getElementById("pipe-progress").style.width = "0%";
+        pipeTimer = setInterval(function () {
+          if (langkah > 0) {
+            var prev = document.querySelector("[data-pipe=\"" + (langkah - 1) + "\"]");
+            if (prev) { prev.classList.remove("running"); prev.classList.add("done"); }
+            var stPrev = document.getElementById("pn-status-" + (langkah - 1));
+            if (stPrev) stPrev.textContent = "Selesai";
+          }
+          if (langkah >= PIPE_TAHAP.length) {
+            hentikanSimulasi();
+            document.getElementById("pipe-progress").style.width = "100%";
+            document.getElementById("pipe-progress-label").textContent =
+              "Simulasi selesai: " + fmt(state.dataset.rows.length) + " baris masuk, " + fmt(state.cek.totals.total) + " kesalahan terdeteksi di tahap validasi" +
+              (state.hasilBersih ? ", " + fmt(state.hasilBersih.length) + " baris bersih keluar." : ". Jalankan layar Bersihkan untuk melihat keluaran akhirnya.");
+            document.getElementById("btn-simulasi").disabled = false;
+            return;
+          }
+          pipeAktif = langkah;
+          renderPipe();
+          var node = document.querySelector("[data-pipe=\"" + langkah + "\"]");
+          if (node) node.classList.add("running");
+          var st = document.getElementById("pn-status-" + langkah);
+          if (st) st.textContent = "Berjalan...";
+          document.getElementById("pipe-progress").style.width = Math.round(langkah / PIPE_TAHAP.length * 100) + "%";
+          document.getElementById("pipe-progress-label").textContent = "Menjalankan tahap " + (langkah + 1) + " dari " + PIPE_TAHAP.length + ": " + PIPE_TAHAP[langkah].nama + "...";
+          langkah++;
+        }, 900);
+      }
+      document.getElementById("btn-simulasi").addEventListener("click", jalankanSimulasi);
+      document.getElementById("btn-simulasi-ulang").addEventListener("click", function () {
+        hentikanSimulasi();
+        document.getElementById("btn-simulasi").disabled = false;
+        document.getElementById("pipe-progress").style.width = "0%";
+        document.getElementById("pipe-progress-label").textContent = "Simulasi direset. Klik Jalankan simulasi pipeline untuk mulai lagi.";
+        pipeAktif = 0;
+        renderPipe();
+        PIPE_TAHAP.forEach(function (_, i) {
+          var s = document.getElementById("pn-status-" + i);
+          if (s) s.textContent = "";
+        });
+      });
+
+      /* ================= MODELLING: ERD ================= */
+      var erdAktif = "fakta";
+      var ERD_INFO = {
+        fakta: { judul: "fakta_sdm_kesehatan — tabel fakta", desc: "Satu baris CSV menjadi satu baris fakta. Ukuran (measure) satu-satunya adalah jumlah, dan tiga kolom teks diganti kunci asing ke tabel dimensi agar tidak ada pengulangan teks dan format selalu konsisten.", contoh: function () { return state.dataset ? "Dataset aktif menyumbang " + fmt(state.dataset.rows.length) + " baris fakta." : ""; } },
+        provinsi: { judul: "dim_provinsi — dimensi wilayah", desc: "Daftar provinsi kanonis berisi 12 nilai. Nilai seperti \"jawa barat\" huruf kecil gagal dicocokkan persis dan terdeteksi sebagai kesalahan format sebelum masuk dimensi.", contoh: function () { var a = agregat(state.dataset.rows, "provinsi"); return a.length + " provinsi muncul di dataset aktif; terbesar " + a[0].nama + " (" + fmt(a[0].total) + " SDM)."; } },
+        faskes: { judul: "dim_faskes — dimensi fasilitas", desc: "Delapan jenis fasilitas kesehatan kanonis, dari Puskesmas sampai Laboratorium Kesehatan. Setiap fakta menunjuk tepat satu jenis fasilitas.", contoh: function () { var a = agregat(state.dataset.rows, "faskes"); return a.length + " jenis faskes muncul; terbanyak " + a[0].nama + " (" + fmt(a[0].total) + " SDM)."; } },
+        sdm: { judul: "dim_sdm — dimensi tenaga kesehatan", desc: "Sembilan jenis SDM kanonis, dari Dokter Umum sampai Analis Kesehatan. Dimensi ini yang membuat agregat per profesi di Visualisasi 3D konsisten.", contoh: function () { var a = agregat(state.dataset.rows, "sdm"); return a.length + " jenis SDM muncul; terbanyak " + a[0].nama + " (" + fmt(a[0].total) + " SDM)."; } },
+        mentah: { judul: "data_mentah_csv — sumber sebelum normalisasi", desc: "Bentuk awal data: satu tabel datar, semua kolom teks, tanpa kunci. Di sinilah semua kesalahan lahir: Jumlah masih teks, provinsi bisa huruf kecil, dan baris bisa terduplikasi persis.", contoh: function () { return state.dataset ? "File aktif " + state.dataset.nama + " berisi " + fmt(state.dataset.rows.length) + " baris mentah dengan " + fmt(state.cek.totals.total) + " kesalahan." : ""; } }
+      };
+      function segarkanERDDetail(kunci) {
+        erdAktif = kunci;
+        document.querySelectorAll(".erd-card").forEach(function (c) {
+          c.classList.toggle("active", c.dataset.erd === kunci);
+        });
+        var info = ERD_INFO[kunci];
+        if (!info || !state.dataset) {
+          document.getElementById("erd-detail").innerHTML = "<h4>Pilih entitas</h4><p>Klik salah satu tabel pada diagram untuk melihat penjelasannya.</p>";
+          return;
+        }
+        document.getElementById("erd-detail").innerHTML =
+          "<h4>" + escapeHTML(info.judul) + "</h4><p>" + escapeHTML(info.desc) + "</p>" +
+          "<div class=\"pd-meta\"><span>Dari dataset aktif: <strong>" + escapeHTML(info.contoh()) + "</strong></span></div>";
+      }
+      document.querySelectorAll(".erd-card").forEach(function (c) {
+        c.addEventListener("click", function () { segarkanERDDetail(c.dataset.erd); });
+        c.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); segarkanERDDetail(c.dataset.erd); }
+        });
+      });
+      function gambarGarisERD() {
+        var svg = document.getElementById("erd-svg");
+        var wrap = svg.parentElement;
+        var wr = wrap.getBoundingClientRect();
+        if (wr.width < 920) { svg.innerHTML = ""; return; }
+        function pusat(sel) {
+          var elx = document.querySelector(sel);
+          if (!elx) return null;
+          var r = elx.getBoundingClientRect();
+          return { x: r.left - wr.left + r.width / 2, y: r.top - wr.top + r.height / 2, l: r.left - wr.left, rr: r.left - wr.left + r.width, t: r.top - wr.top, b: r.top - wr.top + r.height };
+        }
+        var fakta = pusat("[data-erd=\"fakta\"]");
+        var prov = pusat("[data-erd=\"provinsi\"]");
+        var faskes = pusat("[data-erd=\"faskes\"]");
+        var sdm = pusat("[data-erd=\"sdm\"]");
+        var mentah = pusat("[data-erd=\"mentah\"]");
+        if (!fakta || !prov || !faskes || !sdm || !mentah) return;
+        svg.setAttribute("viewBox", "0 0 " + wr.width + " " + wr.height);
+        function garis(a, b, label) {
+          var mx = (a.x + b.x) / 2;
+          return "<path d=\"M " + a.x + " " + a.y + " L " + b.x + " " + b.y + "\" stroke=\"#9FB3C8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\" fill=\"none\"/>" +
+            "<circle cx=\"" + a.x + "\" cy=\"" + a.y + "\" r=\"3.5\" fill=\"#1F3864\"/><circle cx=\"" + b.x + "\" cy=\"" + b.y + "\" r=\"3.5\" fill=\"#0F766E\"/>" +
+            "<text x=\"" + mx + "\" y=\"" + ((a.y + b.y) / 2 - 6) + "\" text-anchor=\"middle\" font-size=\"11\" fill=\"#5B6B7C\" font-weight=\"600\">" + label + "</text>";
+        }
+        svg.innerHTML =
+          garis({ x: prov.rr, y: prov.y }, { x: fakta.l, y: fakta.y - 20 }, "1 : N") +
+          garis({ x: faskes.rr, y: faskes.y }, { x: fakta.l, y: fakta.y + 20 }, "1 : N") +
+          garis({ x: sdm.l, y: sdm.y }, { x: fakta.rr, y: fakta.y - 20 }, "1 : N") +
+          garis({ x: mentah.l, y: mentah.y }, { x: fakta.rr, y: fakta.y + 34 }, "ETL");
+      }
+      window.addEventListener("resize", function () {
+        if (document.getElementById("screen-modelling").classList.contains("active")) gambarGarisERD();
+      });
+
+      /* ================= MODELLING: Aturan validasi ================= */
+      var RULES = [
+        { kunci: "missing", nama: "Nilai kosong terdeteksi", desc: "Sel kosong pada kolom mana pun dihitung sebagai kesalahan. Pada dataset dummy bawaan ada 8.", aktif: true },
+        { kunci: "duplikat", nama: "Baris duplikat terdeteksi", desc: "Kombinasi persis keempat kolom yang muncul lebih dari sekali dihitung duplikat. Pada dataset dummy bawaan ada 6.", aktif: true },
+        { kunci: "format", nama: "Format teks tidak konsisten", desc: "Nilai teks yang tidak sama persis dengan bentuk kanonisnya, misalnya provinsi huruf kecil. Pada dataset dummy bawaan ada 8.", aktif: true },
+        { kunci: "tipe", nama: "Tipe Jumlah harus bilangan bulat", desc: "Jumlah yang berisi teks seperti \"25 orang\" gagal diubah menjadi INTEGER. Pada dataset dummy bawaan ada 5.", aktif: true },
+        { kunci: "invalid", nama: "Nilai Jumlah tidak boleh negatif", desc: "Jumlah negatif dianggap tidak valid, sama seperti pemeriksaan server. Pada dataset dummy bawaan ada 4.", aktif: true }
+      ];
+      function renderRules() {
+        var wrap = document.getElementById("rules-list");
+        wrap.innerHTML = "";
+        RULES.forEach(function (r, i) {
+          var row = document.createElement("div");
+          row.className = "rule-row";
+          var hitung = state.cek ? state.cek.totals[r.kunci] : 0;
+          row.innerHTML =
+            "<label class=\"switch\"><input type=\"checkbox\" data-rule=\"" + i + "\" " + (r.aktif ? "checked" : "") + " aria-label=\"Aturan " + escapeHTML(r.nama) + "\"><span class=\"track\"></span></label>" +
+            "<div class=\"r-main\"><div class=\"r-name\">" + escapeHTML(r.nama) + "</div><div class=\"r-desc\">" + escapeHTML(r.desc) + "</div></div>" +
+            "<div class=\"r-count\" style=\"color:" + (hitung > 0 ? "var(--err-ink)" : "var(--teal)") + "\">" + fmt(hitung) + "</div>";
+          wrap.appendChild(row);
+        });
+        wrap.querySelectorAll("input[data-rule]").forEach(function (inp) {
+          inp.addEventListener("change", function () {
+            RULES[Number(this.dataset.rule)].aktif = this.checked;
+            renderRules();
+          });
+        });
+        if (!state.dataset) return;
+        var t = state.cek.totals;
+        var totalSel = RULES.reduce(function (s, r) { return s + (r.aktif ? t[r.kunci] : 0); }, 0);
+        var barisSel = new Set();
+        state.cek.perBaris.forEach(function (info, idx) {
+          var kena = false;
+          RULES.forEach(function (r) {
+            if (!r.aktif) return;
+            if (r.kunci === "duplikat" && info.dup) kena = true;
+            if (Object.keys(info.errs).some(function (f) { return info.errs[f] === r.kunci; })) kena = true;
+          });
+          if (kena) barisSel.add(idx);
+        });
+        var bersihSel = state.dataset.rows.length - barisSel.size;
+        var skorSel = state.dataset.rows.length ? Math.round(bersihSel / state.dataset.rows.length * 1000) / 10 : 0;
+        document.getElementById("rule-total-on").textContent = fmt(t.total);
+        document.getElementById("rule-skor-on").textContent = skorKualitas(state.dataset.rows, state.cek).toLocaleString("id-ID") + "%";
+        document.getElementById("rule-total-sel").textContent = fmt(totalSel);
+        document.getElementById("rule-skor-sel").textContent = skorSel.toLocaleString("id-ID") + "%";
+        var mati = RULES.filter(function (r) { return !r.aktif; });
+        document.getElementById("rule-note").textContent = mati.length === 0
+          ? "Semua aturan aktif: model menampilkan kualitas data yang sebenarnya."
+          : "Ada " + mati.length + " aturan mati (" + mati.map(function (r) { return r.nama; }).join("; ") + "). Skor tampak naik menjadi " + skorSel.toLocaleString("id-ID") + "%, tetapi " + fmt(t.total - totalSel) + " kesalahan sebenarnya tetap ada di data dan hanya tidak terdeteksi. Inilah alasan kelima aturan selalu aktif di aplikasi.";
+      }
+
+      /* ================= VISUALISASI 3D ================= */
+      var vizScene = null, vizCamera = null, vizRenderer = null, vizGroup3D = null;
+      var vizBars = [], vizSprites = [];
+      var vizAnimId = null, vizAutoRotate = true;
+      var vizTheta = 0.72, vizPhi = 0.98, vizRadius = 30, vizTargetY = 3;
+      var vizDragging = false, vizLastX = 0, vizLastY = 0, vizMoved = false;
+      var vizRaycaster = null, vizPointer = null, vizHover = null;
+      var vizGroupsCache = [];
+
+      function rowsUntukViz() {
+        if (state.vizDataset === "asli") return (state.contohAsli && state.contohAsli.rows) || (state.dataset ? state.dataset.rows : []);
+        if (state.vizDataset === "dummy") return (state.contohDummy && state.contohDummy.rows) || (state.dataset ? state.dataset.rows : []);
+        if (state.vizDataset === "bersih") return state.hasilBersih || [];
+        return state.dataset ? state.dataset.rows : [];
+      }
+      function buatSpriteTeks(teks, opsi) {
+        var fs = (opsi && opsi.size) || 44;
+        var c = document.createElement("canvas");
+        var ctx0 = c.getContext("2d");
+        ctx0.font = "600 " + fs + "px system-ui, sans-serif";
+        var w = Math.ceil(ctx0.measureText(teks).width) + 24;
+        c.width = w; c.height = fs + 30;
+        var ctx = c.getContext("2d");
+        ctx.font = "600 " + fs + "px system-ui, sans-serif";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        if (opsi && opsi.bg) {
+          ctx.fillStyle = opsi.bg;
+          ctx.beginPath();
+          var r = 14;
+          ctx.moveTo(r, 2); ctx.lineTo(c.width - r, 2); ctx.quadraticCurveTo(c.width - 2, 2, c.width - 2, r);
+          ctx.lineTo(c.width - 2, c.height - r); ctx.quadraticCurveTo(c.width - 2, c.height - 2, c.width - r, c.height - 2);
+          ctx.lineTo(r, c.height - 2); ctx.quadraticCurveTo(2, c.height - 2, 2, c.height - r);
+          ctx.lineTo(2, r); ctx.quadraticCurveTo(2, 2, r, 2); ctx.fill();
+        }
+        ctx.fillStyle = (opsi && opsi.color) || "#16294B";
+        ctx.fillText(teks, c.width / 2, c.height / 2 + 2);
+        var tex = new THREE.CanvasTexture(c);
+        tex.minFilter = THREE.LinearFilter;
+        var mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
+        var sp = new THREE.Sprite(mat);
+        var skala = (opsi && opsi.scale) || 0.011;
+        sp.scale.set(c.width * skala, c.height * skala, 1);
+        return sp;
+      }
+      function initViz3D() {
+        if (vizScene) { resizeViz(); return; }
+        var box = document.getElementById("canvas-box");
+        if (typeof THREE === "undefined") {
+          tampilkanAlert("viz-alert", "error", "<strong>Visualisasi 3D tidak bisa dimuat.</strong> Pustaka three.js gagal dimuat, jadi model 3D tidak tampil. Layar lain tetap bisa dipakai.");
+          return;
+        }
+        try {
+          vizScene = new THREE.Scene();
+          vizScene.background = new THREE.Color(0xF4F7FA);
+          vizScene.fog = new THREE.Fog(0xF4F7FA, 55, 110);
+          vizCamera = new THREE.PerspectiveCamera(46, 1, 0.1, 300);
+          vizRenderer = new THREE.WebGLRenderer({ antialias: true });
+          vizRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          vizRenderer.shadowMap.enabled = true;
+          vizRenderer.shadowMap.type = THREE.PCFShadowMap;
+          vizRenderer.outputEncoding = THREE.sRGBEncoding;
+          box.insertBefore(vizRenderer.domElement, box.firstChild);
+
+          try {
+            var pmrem = new THREE.PMREMGenerator(vizRenderer);
+            vizScene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+          } catch (envErr) { /* pencahayaan lampu tetap cukup tanpa environment map */ }
+
+          var hemi = new THREE.HemisphereLight(0xffffff, 0xC7D2DE, 0.75);
+          vizScene.add(hemi);
+          var key = new THREE.DirectionalLight(0xffffff, 1.15);
+          key.position.set(14, 24, 10);
+          key.castShadow = true;
+          key.shadow.mapSize.set(2048, 2048);
+          key.shadow.camera.left = -22; key.shadow.camera.right = 22;
+          key.shadow.camera.top = 22; key.shadow.camera.bottom = -22;
+          vizScene.add(key);
+          var rim = new THREE.DirectionalLight(0xBFE3DE, 0.35);
+          rim.position.set(-16, 10, -14);
+          vizScene.add(rim);
+
+          var ground = new THREE.Mesh(
+            new THREE.CircleGeometry(60, 48),
+            new THREE.MeshStandardMaterial({ color: 0xE7EDF3, roughness: 1, metalness: 0 })
+          );
+          ground.rotation.x = -Math.PI / 2;
+          ground.position.y = -0.02;
+          ground.receiveShadow = true;
+          vizScene.add(ground);
+          var grid = new THREE.GridHelper(44, 22, 0xB9C8D8, 0xD3DEE9);
+          grid.position.y = 0.01;
+          vizScene.add(grid);
+
+          vizGroup3D = new THREE.Group();
+          vizScene.add(vizGroup3D);
+
+          vizRaycaster = new THREE.Raycaster();
+          vizPointer = new THREE.Vector2();
+          pasangKontrolKanvas(vizRenderer.domElement);
+          resizeViz();
+          loopViz();
+        } catch (err) {
+          tampilkanAlert("viz-alert", "error", "<strong>Visualisasi 3D tidak bisa dimuat.</strong> WebGL tidak tersedia di perangkat ini. Layar lain tetap bisa dipakai.");
+          vizScene = null;
+        }
+      }
+      function resizeViz() {
+        if (!vizRenderer) return;
+        var box = document.getElementById("canvas-box");
+        var w = box.clientWidth || 600;
+        var h = window.innerWidth <= 820 ? 380 : 460;
+        vizRenderer.setSize(w, h);
+        vizCamera.aspect = w / h;
+        vizCamera.updateProjectionMatrix();
+      }
+      window.addEventListener("resize", resizeViz);
+
+      function pasangKontrolKanvas(cv) {
+        function posisi(e) {
+          var r = cv.getBoundingClientRect();
+          var t = e.touches ? e.touches[0] : e;
+          return { x: t.clientX - r.left, y: t.clientY - r.top, cx: t.clientX, cy: t.clientY, w: r.width, h: r.height };
+        }
+        cv.addEventListener("pointerdown", function (e) {
+          vizDragging = true; vizMoved = false;
+          vizLastX = e.clientX; vizLastY = e.clientY;
+          cv.setPointerCapture(e.pointerId);
+        });
+        cv.addEventListener("pointermove", function (e) {
+          var p = posisi(e);
+          if (vizDragging) {
+            var dx = e.clientX - vizLastX, dy = e.clientY - vizLastY;
+            if (Math.abs(dx) + Math.abs(dy) > 4) vizMoved = true;
+            vizTheta -= dx * 0.0075;
+            vizPhi -= dy * 0.005;
+            vizPhi = Math.max(0.18, Math.min(1.45, vizPhi));
+            vizLastX = e.clientX; vizLastY = e.clientY;
+            return;
+          }
+          vizPointer.x = (p.x / p.w) * 2 - 1;
+          vizPointer.y = -(p.y / p.h) * 2 + 1;
+          periksaHover(p);
+        });
+        cv.addEventListener("pointerup", function (e) {
+          vizDragging = false;
+          if (!vizMoved && vizHover) {
+            pilihBatang(vizHover.userData.nama, true);
+          }
+        });
+        cv.addEventListener("pointerleave", function () {
+          vizDragging = false;
+          setHover(null);
+          document.getElementById("viz-tooltip").style.display = "none";
+        });
+        cv.addEventListener("wheel", function (e) {
+          e.preventDefault();
+          vizRadius += e.deltaY * 0.03;
+          vizRadius = Math.max(14, Math.min(58, vizRadius));
+        }, { passive: false });
+        var jarakAwal = 0;
+        cv.addEventListener("touchmove", function (e) {
+          if (e.touches.length === 2) {
+            var d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            if (jarakAwal) {
+              vizRadius -= (d - jarakAwal) * 0.05;
+              vizRadius = Math.max(14, Math.min(58, vizRadius));
+            }
+            jarakAwal = d;
+          }
+        }, { passive: true });
+        cv.addEventListener("touchend", function () { jarakAwal = 0; });
+      }
+      function periksaHover(p) {
+        if (!vizRaycaster || !vizBars.length) return;
+        vizRaycaster.setFromCamera(vizPointer, vizCamera);
+        var kena = vizRaycaster.intersectObjects(vizBars, false);
+        var tt = document.getElementById("viz-tooltip");
+        if (kena.length) {
+          var m = kena[0].object;
+          setHover(m);
+          var g = m.userData;
+          tt.innerHTML = "<div class=\"tt-name\">" + escapeHTML(g.nama) + "</div>Total SDM: <span class=\"tt-val\">" + fmt(g.total) + "</span><br>" + fmt(g.baris) + " baris data &middot; rata-rata " + fmt(Math.round(g.total / Math.max(g.baris, 1))) + " per baris";
+          tt.style.display = "block";
+          tt.style.left = Math.min(p.x + 14, (document.getElementById("canvas-box").clientWidth || 300) - 200) + "px";
+          tt.style.top = Math.max(p.y - 10, 8) + "px";
+        } else {
+          setHover(null);
+          tt.style.display = "none";
+        }
+      }
+      function setHover(mesh) {
+        if (vizHover && vizHover !== mesh && vizHover.userData.nama !== state.vizSelected) {
+          vizHover.material.emissive.setHex(0x000000);
+        }
+        vizHover = mesh;
+        if (mesh) mesh.material.emissive.setHex(0x2A2118);
+      }
+      function pilihBatang(nama, dariKanvas) {
+        state.vizSelected = (state.vizSelected === nama && dariKanvas) ? null : nama;
+        vizBars.forEach(function (b) {
+          var aktif = b.userData.nama === state.vizSelected;
+          b.material.emissive.setHex(aktif ? 0x3A2A05 : 0x000000);
+          b.scale.x = aktif ? 1.14 : 1;
+          b.scale.z = aktif ? 1.14 : 1;
+        });
+        vizSprites.forEach(function (s) {
+          if (s.userData && s.userData.nama) s.visible = !state.vizSelected || s.userData.nama === state.vizSelected || s.userData.selalu;
+        });
+        document.querySelectorAll(".rank-btn").forEach(function (b) {
+          b.classList.toggle("active", b.dataset.nama === state.vizSelected);
+        });
+        var g = vizGroupsCache.filter(function (x) { return x.nama === state.vizSelected; })[0];
+        document.getElementById("rank-note").textContent = g
+          ? g.nama + ": total " + fmt(g.total) + " SDM dari " + fmt(g.baris) + " baris (rata-rata " + fmt(Math.round(g.total / Math.max(g.baris, 1))) + "). Klik lagi untuk melepas sorotan."
+          : "Klik nama kelompok atau batang 3D untuk menyorot satu kelompok.";
+      }
+
+      function refreshViz3D() {
+        if (!vizScene) return;
+        var rows = rowsUntukViz();
+        var sel = document.getElementById("viz-dataset");
+        if (state.vizDataset === "bersih" && !state.hasilBersih) {
+          tampilkanAlert("viz-alert", "error", "<strong>Belum ada hasil bersih.</strong> Jalankan pembersihan di layar Bersihkan dulu, atau pilih dataset lain.");
+          sel.value = "aktif";
+          state.vizDataset = "aktif";
+          rows = rowsUntukViz();
+        } else {
+          sembunyikanAlert("viz-alert");
+        }
+        var groups = agregat(rows, state.vizGroup);
+        vizGroupsCache = groups;
+
+        /* bersihkan grup lama */
+        while (vizGroup3D.children.length) {
+          var ch = vizGroup3D.children.pop();
+          vizGroup3D.remove(ch);
+          if (ch.geometry) ch.geometry.dispose();
+          if (ch.material) {
+            if (ch.material.map) ch.material.map.dispose();
+            ch.material.dispose();
+          }
+        }
+        vizBars = []; vizSprites = [];
+
+        var n = groups.length;
+        var labelGrup = state.vizGroup === "provinsi" ? "provinsi" : state.vizGroup === "faskes" ? "jenis fasilitas" : "jenis SDM";
+        if (!n) {
+          document.getElementById("rank-list").innerHTML = "";
+          document.getElementById("rank-note").textContent = "Tidak ada baris dengan Jumlah yang sah pada dataset ini.";
+          return;
+        }
+        var maxTotal = groups[0].total || 1;
+        var skala = Number(document.getElementById("viz-skala").value) / 100;
+        var perBaris = Math.ceil(Math.sqrt(n));
+        var jarak = 4.4;
+        var lebarGrid = (perBaris - 1) * jarak;
+
+        groups.forEach(function (g, i) {
+          var col = Math.floor(i / perBaris), rowI = i % perBaris;
+          var x = rowI * jarak - lebarGrid / 2;
+          var z = col * jarak - ((Math.ceil(n / perBaris) - 1) * jarak) / 2;
+          var tinggi = Math.max(0.35, (g.total / maxTotal) * 11 * skala);
+          var warna = WARNA_KELOMPOK[i % WARNA_KELOMPOK.length];
+          var geo = new THREE.BoxGeometry(2.7, tinggi, 2.7);
+          geo.translate(0, tinggi / 2, 0);
+          var mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(warna), roughness: 0.42, metalness: 0.08 });
+          var mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(x, 0, z);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.userData = { nama: g.nama, total: g.total, baris: g.baris };
+          vizGroup3D.add(mesh);
+          vizBars.push(mesh);
+
+          var alas = new THREE.Mesh(
+            new THREE.BoxGeometry(3.3, 0.14, 3.3),
+            new THREE.MeshStandardMaterial({ color: 0xD8E0E8, roughness: 0.9, metalness: 0 })
+          );
+          alas.position.set(x, 0.07, z);
+          alas.receiveShadow = true;
+          vizGroup3D.add(alas);
+
+          var spVal = buatSpriteTeks(fmt(g.total), { size: 46, color: "#16294B", scale: 0.0105 });
+          spVal.position.set(x, tinggi + 0.95, z);
+          spVal.userData = { nama: g.nama };
+          vizGroup3D.add(spVal);
+          vizSprites.push(spVal);
+
+          var namaSingkat = g.nama.length > 16 ? g.nama.slice(0, 15) + "\u2026" : g.nama;
+          var spNama = buatSpriteTeks(namaSingkat, { size: 38, color: "#334155", scale: 0.0095 });
+          spNama.position.set(x, -0.75, z + 0.4);
+          spNama.userData = { nama: g.nama, selalu: true };
+          vizGroup3D.add(spNama);
+          vizSprites.push(spNama);
+        });
+        vizTargetY = 2.6;
+
+        /* peringkat */
+        document.getElementById("rank-sub").textContent = "Total Jumlah per " + labelGrup + ", terbesar ke terkecil. Dataset: " +
+          (state.vizDataset === "aktif" ? (state.dataset ? state.dataset.nama : "-") : state.vizDataset === "asli" ? "data_asli.csv" : state.vizDataset === "dummy" ? "data_dummy.csv" : "hasil bersih") + ".";
+        var ol = document.getElementById("rank-list");
+        ol.innerHTML = "";
+        groups.forEach(function (g, i) {
+          var li = document.createElement("li");
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "rank-btn" + (state.vizSelected === g.nama ? " active" : "");
+          b.dataset.nama = g.nama;
+          b.innerHTML = "<span class=\"rk-dot\" style=\"background:" + WARNA_KELOMPOK[i % WARNA_KELOMPOK.length] + "\"></span>" +
+            "<span class=\"rk-name\">" + (i + 1) + ". " + escapeHTML(g.nama) + "</span><span class=\"rk-val\">" + fmt(g.total) + "</span>";
+          b.addEventListener("click", function () { pilihBatang(g.nama, false); });
+          li.appendChild(b);
+          ol.appendChild(li);
+        });
+        if (state.vizSelected && !groups.some(function (g) { return g.nama === state.vizSelected; })) state.vizSelected = null;
+        document.getElementById("rank-note").textContent = "Klik nama kelompok atau batang 3D untuk menyorot satu kelompok.";
+        if (state.vizSelected) pilihBatang(state.vizSelected, false);
+      }
+
+      var vizClock = null;
+      function loopViz() {
+        vizAnimId = requestAnimationFrame(loopViz);
+        if (!vizScene) return;
+        var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (vizAutoRotate && !vizDragging && !reduce) vizTheta += 0.0028;
+        vizCamera.position.set(
+          Math.sin(vizTheta) * Math.sin(vizPhi) * vizRadius,
+          Math.cos(vizPhi) * vizRadius + vizTargetY,
+          Math.cos(vizTheta) * Math.sin(vizPhi) * vizRadius
+        );
+        vizCamera.lookAt(0, vizTargetY, 0);
+        vizRenderer.render(vizScene, vizCamera);
+      }
+
+            document.getElementById("viz-dataset").addEventListener("change", async function () {
+        state.vizDataset = this.value;
+        state.vizSelected = null;
+        if ((state.vizDataset === "asli" && !state.contohAsli) || (state.vizDataset === "dummy" && !state.contohDummy)) {
+          var nama = state.vizDataset === "asli" ? "asli" : "dummy";
+          try {
+            var hasil = await apiPeriksaCSV(await apiContoh(nama));
+            if (nama === "asli") state.contohAsli = { rows: hasil.rows, laporan: hasil.laporan };
+            else state.contohDummy = { rows: hasil.rows, laporan: hasil.laporan };
+          } catch (e) {
+            tampilkanAlert("viz-alert", "error", "<strong>Dataset " + nama + " gagal dimuat.</strong> " + escapeHTML(e.message));
+            return;
+          }
+        }
+        refreshViz3D();
+      });
+      document.getElementById("viz-group-seg").querySelectorAll("button").forEach(function (b) {
+        b.addEventListener("click", function () {
+          document.getElementById("viz-group-seg").querySelectorAll("button").forEach(function (x) { x.classList.remove("active"); });
+          b.classList.add("active");
+          state.vizGroup = b.dataset.group;
+          state.vizSelected = null;
+          refreshViz3D();
+        });
+      });
+      document.getElementById("viz-skala").addEventListener("input", function () {
+        document.getElementById("viz-skala-val").textContent = (Number(this.value) / 100).toFixed(1) + "\u00D7";
+        refreshViz3D();
+      });
+      document.getElementById("viz-rotate").addEventListener("click", function () {
+        vizAutoRotate = !vizAutoRotate;
+        this.textContent = "Putar otomatis: " + (vizAutoRotate ? "Aktif" : "Mati");
+        this.classList.toggle("toggle-on", vizAutoRotate);
+        this.setAttribute("aria-pressed", String(vizAutoRotate));
+      });
+      function setView(theta, phi, radius) {
+        vizTheta = theta; vizPhi = phi; vizRadius = radius;
+      }
+      document.getElementById("viz-view-depan").addEventListener("click", function () { setView(0, 1.25, 34); });
+      document.getElementById("viz-view-atas").addEventListener("click", function () { setView(0.72, 0.22, 34); });
+      document.getElementById("viz-view-iso").addEventListener("click", function () { setView(0.72, 0.98, 30); });
+
+      /* ================= Inisialisasi ================= */
+      segarkanLiveDummy();
+      renderPipe();
+      (async function init() {
+        var contoh = new URLSearchParams(location.search).get("contoh");
+        var nama = contoh === "asli" ? "asli" : "dummy";
+        var namaFile = nama === "asli" ? "data_asli.csv" : "data_dummy.csv";
+        try {
+          var hasil = await apiPeriksaCSV(await apiContoh(nama));
+          if (nama === "asli") state.contohAsli = { rows: hasil.rows, laporan: hasil.laporan };
+          else state.contohDummy = { rows: hasil.rows, laporan: hasil.laporan };
+          muatDataset(namaFile, hasil.rows, hasil.laporan);
+          tampilkanAlert("dash-alert", "success", "<strong>Dataset demo aktif: " + namaFile + "</strong> &middot; " + fmt(hasil.rows.length) + " baris dengan " + fmt(hasil.laporan.total_kesalahan) + " kesalahan terverifikasi, siap dipakai untuk presentasi. Ganti kapan saja di layar Data, atau muat data asli 342 baris yang bersih.");
+          var lain = nama === "asli" ? "dummy" : "asli";
+          apiPeriksaCSV(await apiContoh(lain)).then(function (h) {
+            if (lain === "asli") state.contohAsli = { rows: h.rows, laporan: h.laporan };
+            else state.contohDummy = { rows: h.rows, laporan: h.laporan };
+          }).catch(function () { /* cache contoh kedua opsional; layar Data tetap bisa memuatnya */ });
+        } catch (e) {
+          tampilkanAlert("dash-alert", "error", "<strong>Dataset demo gagal dimuat dari server.</strong> " + escapeHTML(e.message) + " Unggah CSV lewat layar Data untuk mulai.");
+        }
+        fetch("/health").then(function (r) { return r.json(); }).then(function (d) {
+          if (d && d.versi) {
+            var el = document.getElementById("versi-pill");
+            el.textContent = "Versi " + d.versi;
+            el.style.display = "";
+          }
+        }).catch(function () { /* lencana versi opsional */ });
+      })();
+    
+    </script>
+
+  </body>
 </html>
