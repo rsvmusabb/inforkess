@@ -1,5 +1,9 @@
 # InforkesRust — Aplikasi Pengolahan Data Kesehatan (Minggu 13)
 
+[![CI](https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml/badge.svg)](https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-0F766E.svg)](CHANGELOG.md)
+
 Aplikasi pengolahan data kesehatan Kelompok 1, mata kuliah Informatika
 Kesehatan (AK045238, Bu Emellika Rahmayana, kelas 2IA13 Gunadarma).
 Dibangun ulang dari aplikasi Streamlit Python Kelompok 1 ke Rust (Axum +
@@ -13,22 +17,54 @@ Laboratorium Medik, Tenaga Psikologi Klinis, Tenaga Keterapian Fisik.
 
 Kolom dataset: Provinsi, Jenis Fasilitas Kesehatan, Jenis SDM, Jumlah.
 
-## Fitur (Minggu 13 saja)
+## Tampilan
 
-1. Unggah dataset CSV, atau muat data contoh (data asli bersih / data dummy).
-2. Tampilkan data yang dimasukkan sebagai tabel.
+![Dashboard InforkesRust](docs/screenshots/dashboard.png)
+
+![Visualisasi 3D InforkesRust](docs/screenshots/visualisasi-3d.png)
+
+Dua tangkapan layar di atas diambil dari aplikasi yang sudah jalan (data
+dummy, 348 baris): Dashboard dengan ringkasan dan Visualisasi 3D dengan
+batang per provinsi.
+
+## Fitur
+
+1. Unggah dataset CSV atau Excel (.xlsx, sheet pertama), atau muat data
+   contoh (data asli bersih / data dummy).
+2. Tampilkan data yang dimasukkan sebagai tabel, lengkap dengan kolom
+   Status (Valid / Bermasalah) dan paginasi 50 baris per halaman.
 3. Pemeriksaan kualitas data: nilai kosong, baris duplikat, format tidak
    konsisten (nama provinsi), tipe data tidak sesuai (Jumlah berisi teks),
-   nilai tidak valid (Jumlah negatif).
-4. Pembersihan satu klik: hapus duplikat, seragamkan format teks
+   nilai tidak valid (Jumlah negatif). Hasilnya tampil sebagai ringkasan
+   validasi (total baris, baris valid, baris bermasalah, persentase valid)
+   dan galat per jenis.
+4. Pemetaan Kolom (CSV): file CSV yang nama headernya bukan keempat kolom
+   standar tidak langsung ditolak. Panel Pemetaan Kolom muncul, tiap kolom
+   sumber dipetakan ke satu kolom standar (atau Abaikan), dengan tebakan
+   awal dari nama dan alias umum (Wilayah -> Provinsi, Faskes -> Jenis
+   Fasilitas Kesehatan, Jml -> Jumlah). Setiap kolom standar dipakai
+   paling banyak satu kali; keempatnya wajib terpetakan sebelum diperiksa.
+   File Excel belum dipetakan (headernya dibaca server).
+5. Pembersihan satu klik: hapus duplikat, seragamkan format teks
    (singkatan DI / DKI / NTT dipertahankan), ubah teks jadi angka (gagal
    jadi kosong), negatif jadi kosong, lalu tangani nilai kosong dengan
    tiga strategi: hapus baris, isi 0, atau isi median / modus.
    Menampilkan sebelum dan sesudah, log perubahan, dan data hasil bersih.
-5. Unduh dataset hasil pembersihan (CSV).
-6. Tab Buat Data Dummy: buat data dummy dari data asli dengan 5 jenis
+6. Unduh dataset hasil pembersihan (CSV).
+7. Tab Buat Data Dummy: buat data dummy dari data asli dengan 5 jenis
    kesalahan sengaja (missing, duplikat, format, tipe, nilai tidak valid),
    lengkap dengan dokumentasi kesalahannya.
+8. Dashboard: 4 KPI (total baris, total kesalahan, baris bersih, total
+   SDM tercatat), donat skor kualitas, galat per jenis, agregat per
+   provinsi, dan status pipeline.
+9. Modelling: alur ETL 5 tahap yang bisa diklik dan disimulasikan, ERD
+   dari dataset aktif, dan toggle aturan validasi yang menghitung ulang
+   total dan skor saat diubah.
+10. Visualisasi 3D: batang Three.js per provinsi, bisa diputar, di-zoom,
+    dan di-hover untuk tooltip, lengkap dengan daftar peringkat.
+11. Alur 3 langkah di atas tab: 1 Muat Data, 2 Periksa Data, 3 Bersihkan
+    dan Unduh. Tab Buat Data Dummy adalah alat terpisah, bukan langkah
+    keempat.
 
 Dashboard Power BI Minggu 14 adalah langkah berikutnya dan belum ada di
 repo ini.
@@ -118,6 +154,9 @@ curl http://<IP-Tailscale-VPS-1>:8502/health
 Aplikasi dibuka dari perangkat yang sudah masuk Tailscale:
 `http://<IP-Tailscale-VPS-1>:8502/`
 
+Catatan: salin binary hanya setelah service di-stop dulu. Menimpa binary
+yang sedang jalan gagal karena file-nya terkunci.
+
 ## Akses publik (tanpa Tailscale, untuk demo di kelas)
 
 Aplikasi ini juga dibuka ke internet publik lewat Cloudflare Quick
@@ -162,15 +201,43 @@ domain, dan belum disiapkan di sini.
 ## Endpoint API
 
 - `GET /` — halaman aplikasi
-- `GET /health` — `{"status": "ok"}`
+- `GET /static/three.min.js` — pustaka Three.js (cache immutable)
+- `GET /health` — `{"status": "ok", "versi": "0.3.0"}`
 - `GET /api/contoh/asli` dan `GET /api/contoh/dummy` — unduh CSV contoh
 - `POST /api/periksa-csv` — body CSV mentah, balasan JSON laporan + baris
-- `POST /api/periksa` — multipart field `file`
+- `POST /api/periksa` — multipart field `file` (CSV atau XLSX)
 - `POST /api/bersihkan-csv?strategi=hapus|nol|median` — body CSV mentah
-- `POST /api/bersihkan` — multipart field `file` + field `strategi`
+- `POST /api/bersihkan` — multipart field `file` (CSV atau XLSX) + field `strategi`
 - `GET /api/bersihkan-contoh?contoh=dummy&strategi=hapus` — unduh CSV bersih
 - `POST /api/dummy` — JSON `{missing, duplikat, format, tipe, invalid, seed}`,
   balasan JSON baris dummy + dokumentasi + CSV + laporan
+
+## Struktur proyek
+
+```text
+inforkess/
+├── src/
+│   ├── main.rs      # server Axum: route, gzip, cache, handler multipart
+│   └── logic.rs     # periksa_data, bersihkan_data, rapikan_teks, baca XLSX
+├── static/
+│   ├── index.html   # antarmuka: Dashboard, Modelling, Visualisasi 3D
+│   └── three.min.js # Three.js (r186) untuk Visualisasi 3D
+├── data/            # CSV contoh (asli 342 baris, dummy 348 baris) + dokumentasi
+├── tests/           # tes unit + fixture contoh.xlsx
+├── docs/
+│   └── screenshots/ # tangkapan layar asli dari aplikasi yang sudah jalan
+├── .github/
+│   └── workflows/   # CI: fmt, clippy, test, build release
+├── Cargo.toml
+├── DESIGN.md        # token dan pola antarmuka
+└── CHANGELOG.md     # riwayat versi
+```
+
+## Cara kontribusi
+
+Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Intinya: fork, buat branch,
+pastikan `cargo fmt`, `cargo clippy`, dan `cargo test` hijau sebelum
+buka PR.
 
 ## Desain
 
@@ -184,3 +251,12 @@ sebagai ikon.
 `data/data_dummy_kelompok1.csv` (348 baris, 31 kesalahan sengaja) adalah
 data contoh Kelompok 1 (struktur tiruan SATUSEHAT). `data/dokumentasi_dummy.txt`
 mendokumentasikan tiap kesalahan yang disuntikkan ke data dummy.
+
+## Lisensi
+
+MIT — lihat [LICENSE](LICENSE). Copyright (c) 2026 Musa Abdul Jabbar.
+
+## Kontributor
+
+Repo ini dikerjakan 4 orang. Daftar lengkapnya di
+[graphs/contributors](https://github.com/rsvmusabb/inforkess/graphs/contributors).
