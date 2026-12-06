@@ -149,11 +149,82 @@ pub fn tulis_csv(baris: &[Baris]) -> String {
     keluar
 }
 
+/// Ambil baris header dari teks CSV (baris pertama yang tidak kosong).
+pub fn header_csv(teks: &str) -> Vec<String> {
+    match teks.lines().find(|b| !b.trim().is_empty()) {
+        Some(baris) => pecah_baris_csv(baris),
+        None => Vec::new(),
+    }
+}
+
+/// Terapkan pemetaan kolom pada teks CSV: ganti nama header sumber
+/// menjadi nama kolom standar sesuai pasangan (sumber, standar).
+/// Pencocokan nama sumber tanpa memperhatikan huruf besar/kecil; kolom
+/// yang tidak dipetakan dibiarkan apa adanya (nantinya diabaikan
+/// `baca_csv`). Mengembalikan teks CSV dengan baris header baru.
+pub fn terapkan_pemetaan(teks: &str, pemetaan: &[(String, String)]) -> String {
+    let mut baris_teks: Vec<&str> = teks.lines().collect();
+    baris_teks.retain(|b| !b.trim().is_empty());
+    if baris_teks.is_empty() {
+        return teks.to_string();
+    }
+    let header = pecah_baris_csv(baris_teks[0]);
+    let header_baru: Vec<String> = header
+        .iter()
+        .map(|h| {
+            let kunci = h.trim().to_lowercase();
+            match pemetaan
+                .iter()
+                .find(|(sumber, _)| sumber.trim().to_lowercase() == kunci)
+            {
+                Some((_, standar)) => kutip_csv(standar),
+                None => kutip_csv(h),
+            }
+        })
+        .collect();
+    let mut keluar = header_baru.join(",");
+    for b in &baris_teks[1..] {
+        keluar.push('\n');
+        keluar.push_str(b);
+    }
+    keluar.push('\n');
+    keluar
+}
+
 /// Baca file Excel (.xlsx): ambil sheet pertama, baris pertama = header,
 /// petakan kolom berdasarkan nama (tanpa memperhatikan huruf besar/kecil
 /// dan spasi), lalu kembalikan teks CSV yang sama seperti `tulis_csv`.
 /// Kolom di luar keempat kolom wajib diabaikan, sama seperti `baca_csv`.
+/// Pasangan `pemetaan` (sumber, standar) mengganti nama header sebelum
+/// pemeriksaan kolom wajib, supaya file dengan header berbeda tetap bisa
+/// dibaca setelah dipetakan.
 pub fn xlsx_ke_csv(data: &[u8]) -> Result<String, String> {
+    xlsx_ke_csv_pemetaan(data, &[])
+}
+
+/// Baca header (baris pertama) sheet pertama file Excel, tanpa
+/// memeriksa kolom wajib — dipakai endpoint /api/kolom supaya frontend
+/// bisa menampilkan panel Pemetaan Kolom sebelum validasi.
+pub fn xlsx_header(data: &[u8]) -> Result<Vec<String>, String> {
+    use calamine::{Reader, Xlsx};
+    use std::io::Cursor;
+    let mut wb: Xlsx<Cursor<Vec<u8>>> = Xlsx::new(Cursor::new(data.to_vec()))
+        .map_err(|e| format!("File Excel tidak bisa dibaca: {e}"))?;
+    let nama = wb
+        .sheet_names()
+        .into_iter()
+        .next()
+        .ok_or_else(|| "File Excel tidak punya sheet.".to_string())?;
+    let range = wb
+        .worksheet_range(&nama)
+        .map_err(|e| format!("Sheet pertama tidak bisa dibaca: {e}"))?;
+    match range.rows().next() {
+        Some(r) => Ok(r.iter().map(sel_ke_teks).collect()),
+        None => Err("File Excel kosong.".to_string()),
+    }
+}
+
+pub fn xlsx_ke_csv_pemetaan(data: &[u8], pemetaan: &[(String, String)]) -> Result<String, String> {
     use calamine::{Data, Reader, Xlsx};
     use std::io::Cursor;
     let mut wb: Xlsx<Cursor<Vec<u8>>> = Xlsx::new(Cursor::new(data.to_vec()))
@@ -171,6 +242,19 @@ pub fn xlsx_ke_csv(data: &[u8]) -> Result<String, String> {
         Some(r) => r.iter().map(sel_ke_teks).collect(),
         None => return Err("File Excel kosong.".to_string()),
     };
+    let header: Vec<String> = header
+        .into_iter()
+        .map(|h| {
+            let kunci = h.trim().to_lowercase();
+            match pemetaan
+                .iter()
+                .find(|(sumber, _)| sumber.trim().to_lowercase() == kunci)
+            {
+                Some((_, standar)) => standar.clone(),
+                None => h,
+            }
+        })
+        .collect();
     let mut indeks: HashMap<String, usize> = HashMap::new();
     for (i, h) in header.iter().enumerate() {
         indeks.insert(h.trim().to_lowercase(), i);
@@ -844,5 +928,70 @@ mod tests {
     #[test]
     fn header_tidak_lengkap_ditolak() {
         assert!(baca_csv("Provinsi,Jumlah\nBali,10\n").is_err());
+    }
+
+    #[test]
+    fn pemetaan_mengganti_nama_header() {
+        let teks = "Wilayah,Faskes,Jenis SDM,Jml,Catatan\nBali,Puskesmas,Perawat,10,ok\n";
+        let peta = vec![
+            ("Wilayah".to_string(), "Provinsi".to_string()),
+            (
+                "Faskes".to_string(),
+                "Jenis Fasilitas Kesehatan".to_string(),
+            ),
+            ("Jml".to_string(), "Jumlah".to_string()),
+        ];
+        let hasil = terapkan_pemetaan(teks, &peta);
+        assert!(hasil.starts_with("Provinsi,Jenis Fasilitas Kesehatan,Jenis SDM,Jumlah,Catatan\n"));
+        let baris = baca_csv(&hasil).unwrap();
+        assert_eq!(baris.len(), 1);
+        assert_eq!(baris[0].provinsi, "Bali");
+        assert_eq!(baris[0].jumlah, "10");
+    }
+
+    #[test]
+    fn pemetaan_tanpa_memperhatikan_huruf_besar_kecil() {
+        let teks = "WILAYAH,faskes,Jenis SDM,JML\nBali,Puskesmas,Perawat,10\n";
+        let peta = vec![
+            ("wilayah".to_string(), "Provinsi".to_string()),
+            (
+                "Faskes".to_string(),
+                "Jenis Fasilitas Kesehatan".to_string(),
+            ),
+            ("jml".to_string(), "Jumlah".to_string()),
+        ];
+        let hasil = terapkan_pemetaan(teks, &peta);
+        let baris = baca_csv(&hasil).unwrap();
+        assert_eq!(baris[0].provinsi, "Bali");
+    }
+
+    #[test]
+    fn csv_beralias_ditolak_tanpa_pemetaan() {
+        assert!(baca_csv("Wilayah,Faskes,Jenis SDM,Jml\nBali,Puskesmas,Perawat,10\n").is_err());
+    }
+
+    #[test]
+    fn header_csv_mengambil_baris_pertama() {
+        assert_eq!(
+            header_csv("Wilayah,Faskes,Jenis SDM,Jml\nBali,Puskesmas,Perawat,10\n"),
+            vec!["Wilayah", "Faskes", "Jenis SDM", "Jml"]
+        );
+        assert!(header_csv("").is_empty());
+        assert!(header_csv("\n\n").is_empty());
+    }
+
+    #[test]
+    fn xlsx_header_mengembalikan_nama_kolom() {
+        let data = include_bytes!("../tests/fixtures/contoh.xlsx");
+        let kolom = xlsx_header(data).unwrap();
+        assert_eq!(
+            kolom,
+            vec![
+                "Provinsi",
+                "Jenis Fasilitas Kesehatan",
+                "Jenis SDM",
+                "Jumlah"
+            ]
+        );
     }
 }
