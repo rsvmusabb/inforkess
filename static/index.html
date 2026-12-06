@@ -194,7 +194,7 @@
       <h2>Cara pakai aplikasi ini</h2>
       <ol class="cara">
         <li>Muat data di atas (upload file CSV atau Excel, atau pakai data contoh).</li>
-        <li>Kalau nama kolom di file CSV berbeda dari kolom standar, petakan dulu di panel Pemetaan Kolom yang muncul.</li>
+        <li>Kalau nama kolom di file CSV atau Excel berbeda dari kolom standar, petakan dulu di panel Pemetaan Kolom yang muncul.</li>
         <li>Buka tab Pemeriksaan Data untuk melihat kualitas data.</li>
         <li>Buka tab Pembersihan Data, pilih cara menangani nilai kosong, lalu jalankan pembersihan.</li>
         <li>Unduh dataset hasil pembersihan.</li>
@@ -257,7 +257,7 @@ const state = {
   csv: null, file: null, isXlsx: false, nama: "",
   laporan: null, baris: [], bersih: null,
   filterData: "", filterBersih: "", halData: 1, halBersih: 1,
-  pemetaan: null,
+  pemetaan: null, pemetaanXlsx: null,
 };
 
 const ikonCentang = '<svg class="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="7" stroke="#0F766E" stroke-width="1.5"/><path d="M5 8.2l2 2 4-4.4" stroke="#0F766E" stroke-width="1.5" stroke-linecap="round"/></svg>';
@@ -396,6 +396,7 @@ function terapkanHasil(data, nama, file) {
 }
 
 async function muatDariTeks(csvText, nama) {
+  state.pemetaanXlsx = null;
   tampilPesan("Memeriksa data&hellip;", "loading");
   setSedang($("btn-dummy"), true);
   setSedang($("btn-asli"), true);
@@ -413,12 +414,14 @@ async function muatDariTeks(csvText, nama) {
   }
 }
 
-async function muatDariXlsx(file) {
+async function muatDariXlsx(file, pemetaan) {
+  if (!pemetaan) state.pemetaanXlsx = null;
   tampilPesan("Memeriksa data&hellip;", "loading");
   setSedang($("file"), true);
   try {
     const form = new FormData();
     form.append("file", file);
+    if (pemetaan) form.append("pemetaan", JSON.stringify(pemetaan));
     const res = await fetch("/api/periksa", { method: "POST", body: form });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Gagal memeriksa data.");
@@ -428,6 +431,48 @@ async function muatDariXlsx(file) {
   } finally {
     setSedang($("file"), false);
   }
+}
+
+/**
+ * Baca header file Excel lewat /api/kolom. Kalau header sudah standar,
+ * langsung periksa; kalau tidak, tampilkan panel Pemetaan Kolom.
+ */
+async function pratinjauKolomXlsx(file) {
+  tampilPesan("Membaca header file&hellip;", "loading");
+  setSedang($("file"), true);
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/api/kolom", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Gagal membaca header file.");
+    const sudahStandar = KOLOM_STANDAR.every((k) =>
+      data.kolom.some((h) => h.trim().toLowerCase() === k.toLowerCase()));
+    if (sudahStandar) {
+      muatDariXlsx(file);
+    } else {
+      tampilPesan("", "");
+      tampilkanPemetaanXlsx(data.kolom, file);
+    }
+  } catch (e) {
+    tampilPesan("Gagal membaca header file: " + esc(e.message), "error");
+  } finally {
+    setSedang($("file"), false);
+  }
+}
+
+function tampilkanPemetaanXlsx(header, file) {
+  state.pemetaan = { mode: "xlsx", header, file };
+  const wadah = $("pemetaan-baris");
+  wadah.innerHTML = header.map((h, i) => {
+    const tebak = tebakPemetaan(h);
+    const opsi = ['<option value="">Abaikan</option>'].concat(KOLOM_STANDAR.map((k) =>
+      `<option value="${esc(k)}"${k === tebak ? " selected" : ""}>${esc(k)}</option>`)).join("");
+    return `<div class="pemetaan-baris"><span class="nama-kolom">${esc(h) || "(kolom kosong)"}</span><select id="peta-${i}" aria-label="Petakan kolom ${esc(h)}">${opsi}</select></div>`;
+  }).join("");
+  $("pemetaan-galat").classList.add("hidden");
+  $("pemetaan-panel").classList.remove("hidden");
+  $("pemetaan-panel").scrollIntoView({ block: "nearest" });
 }
 
 const KOLOM_STANDAR = ["Provinsi", "Jenis Fasilitas Kesehatan", "Jenis SDM", "Jumlah"];
@@ -490,7 +535,7 @@ function tampilkanPemetaan(teks, nama) {
   const header = pecahHeaderCsv(barisPertama);
   const sudahStandar = KOLOM_STANDAR.every((k) => header.includes(k));
   if (sudahStandar) { muatDariTeks(teks, nama); return; }
-  state.pemetaan = { teks, nama, header };
+  state.pemetaan = { mode: "csv", teks, nama, header };
   const wadah = $("pemetaan-baris");
   wadah.innerHTML = header.map((h, i) => {
     const tebak = tebakPemetaan(h);
@@ -519,6 +564,15 @@ function terapkanPemetaan() {
   if (hilang.length) {
     galatEl.textContent = `Kolom standar belum dipetakan: ${hilang.join(", ")}.`;
     galatEl.classList.remove("hidden");
+    return;
+  }
+  if (p.mode === "xlsx") {
+    const pemetaan = {};
+    p.header.forEach((h, i) => { if (dipilih[i]) pemetaan[h] = dipilih[i]; });
+    state.pemetaanXlsx = pemetaan;
+    const file = p.file;
+    sembunyikanPemetaan();
+    muatDariXlsx(file, pemetaan);
     return;
   }
   const headerBaru = p.header.map((h, i) => kutipCsv(dipilih[i] || h)).join(",");
@@ -659,6 +713,7 @@ async function jalankanBersih() {
       const form = new FormData();
       form.append("file", state.file);
       form.append("strategi", strategi);
+      if (state.pemetaanXlsx) form.append("pemetaan", JSON.stringify(state.pemetaanXlsx));
       res = await fetch("/api/bersihkan", { method: "POST", body: form });
     } else {
       res = await fetch("/api/bersihkan-csv?strategi=" + encodeURIComponent(strategi), {
@@ -772,7 +827,7 @@ $("file").addEventListener("change", async (e) => {
   const f = e.target.files[0];
   if (!f) return;
   if (f.name.toLowerCase().endsWith(".xlsx")) {
-    muatDariXlsx(f);
+    pratinjauKolomXlsx(f);
   } else {
     const teks = await f.text();
     tampilkanPemetaan(teks, f.name);
