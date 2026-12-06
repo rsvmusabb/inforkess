@@ -286,28 +286,75 @@ pub struct Laporan {
 }
 
 /// Replikasi `periksa_data` dari app.py.
+///
+/// Satu pass utama atas semua baris: tiap sel hanya dihitung dan di-parse
+/// sekali, lalu hasilnya dipakai ulang untuk semua pemeriksaan. Kunci
+/// duplikat berupa tuple pinjaman `(&str, &str, &str, &str)` dari keempat
+/// kolom mentah, jadi deteksi duplikat tidak mengalokasikan String sama
+/// sekali per baris: tuple pinjaman bisa dipakai sebagai kunci HashSet dan
+/// HashMap karena `&str` sudah mengimplementasikan `Hash` dan `Eq`, dan
+/// keempat pinjaman itu hidup selama `baris` masih ada, yaitu selama
+/// fungsi ini berjalan.
 pub fn periksa_data(baris: &[Baris]) -> Laporan {
-    let mut missing_per_kolom: Vec<(String, usize)> = Vec::new();
-    let mut missing_total = 0usize;
-    for kolom in KOLOM {
-        let n = baris
-            .iter()
-            .filter(|b| b.nilai(kolom).trim().is_empty())
-            .count();
-        missing_per_kolom.push((kolom.to_string(), n));
-        missing_total += n;
-    }
+    // Hitungan per kolom: kosong, terisi, dan bisa di-parse jadi angka.
+    let mut missing = [0usize; 4];
+    let mut terisi = [0usize; 4];
+    let mut bisa_parse = [0usize; 4];
+    // Hasil parse tiap sel, satu kali per sel, dipakai ulang untuk tipe
+    // dan invalid tanpa parse ulang.
+    let mut parsed: Vec<[Option<f64>; 4]> = Vec::with_capacity(baris.len());
 
-    let mut terlihat: HashSet<Vec<String>> = HashSet::new();
+    // Duplikat: kunci pinjaman, tanpa clone String per baris.
+    let mut terlihat: HashSet<(&str, &str, &str, &str)> = HashSet::new();
     let mut duplikat_baris: Vec<usize> = Vec::new();
-    let mut grup_kunci: HashMap<Vec<String>, Vec<usize>> = HashMap::new();
+    let mut grup_kunci: HashMap<(&str, &str, &str, &str), Vec<usize>> = HashMap::new();
+
+    // Pengelompokan format per kolom: bentuk mentah disimpan sebagai
+    // pinjaman &str, kunci normalisasi hanya dialokasikan sekali per
+    // bentuk berbeda, dan urutan kemunculan pertama dicatat.
+    let mut format_map: [HashMap<String, Vec<&str>>; 4] = Default::default();
+    let mut format_urutan: [Vec<String>; 4] = Default::default();
+
     for (i, b) in baris.iter().enumerate() {
-        let kunci = b.sebagai_vec();
-        if !terlihat.insert(kunci.clone()) {
+        // Empat sel mentah sebagai pinjaman, tanpa clone.
+        let sel: [&str; 4] = [
+            b.provinsi.as_str(),
+            b.fasilitas.as_str(),
+            b.sdm.as_str(),
+            b.jumlah.as_str(),
+        ];
+        let mut hasil_parse = [None; 4];
+        for (c, &nilai) in sel.iter().enumerate() {
+            if nilai.trim().is_empty() {
+                missing[c] += 1;
+                continue;
+            }
+            terisi[c] += 1;
+            let p = parse_angka(nilai);
+            if p.is_some() {
+                bisa_parse[c] += 1;
+            }
+            hasil_parse[c] = p;
+            // Kunci format dihitung sekali per sel teks tidak kosong.
+            let kunci = kunci_format(nilai);
+            if !format_map[c].contains_key(kunci.as_str()) {
+                format_urutan[c].push(kunci.clone());
+            }
+            let daftar = format_map[c].entry(kunci).or_default();
+            if !daftar.contains(&nilai) {
+                daftar.push(nilai);
+            }
+        }
+        parsed.push(hasil_parse);
+
+        // Duplikat dari keempat kolom mentah sebagai tuple pinjaman.
+        let kunci_dup = (sel[0], sel[1], sel[2], sel[3]);
+        if !terlihat.insert(kunci_dup) {
             duplikat_baris.push(i);
         }
-        grup_kunci.entry(kunci).or_default().push(i);
+        grup_kunci.entry(kunci_dup).or_default().push(i);
     }
+
     let mut duplikat_grup_baris: Vec<usize> = grup_kunci
         .values()
         .filter(|v| v.len() > 1)
@@ -315,34 +362,27 @@ pub fn periksa_data(baris: &[Baris]) -> Laporan {
         .collect();
     duplikat_grup_baris.sort_unstable();
 
+    // Kolom numerik dihitung sekali per kolom dari hitungan pass utama,
+    // tanpa pass tambahan atas baris.
+    let numerik =
+        |c: usize| -> bool { terisi[c] > 0 && bisa_parse[c] as f64 / terisi[c] as f64 >= 0.8 };
+
+    // Grup format: hanya kolom non-numerik, hanya kunci dengan lebih dari
+    // satu bentuk mentah berbeda. String milik sendiri (kunci dan bentuk)
+    // baru dibuat di sini, di akhir.
     let mut format_grup: Vec<GrupFormat> = Vec::new();
-    for kolom in KOLOM {
-        if kolom_numerik(baris, kolom) {
+    for c in 0..4 {
+        if numerik(c) {
             continue;
         }
-        let mut grup: HashMap<String, Vec<String>> = HashMap::new();
-        let mut urutan: Vec<String> = Vec::new();
-        for b in baris {
-            let nilai = b.nilai(kolom);
-            if nilai.trim().is_empty() {
-                continue;
-            }
-            let kunci = kunci_format(nilai);
-            if !grup.contains_key(&kunci) {
-                urutan.push(kunci.clone());
-            }
-            let daftar = grup.entry(kunci).or_default();
-            if !daftar.contains(&nilai.to_string()) {
-                daftar.push(nilai.to_string());
-            }
-        }
-        for kunci in urutan {
-            let bentuk = grup[&kunci].clone();
-            if bentuk.len() > 1 {
-                let mut bentuk = bentuk;
+        for kunci in std::mem::take(&mut format_urutan[c]) {
+            let bentuk_pinjaman = &format_map[c][&kunci];
+            if bentuk_pinjaman.len() > 1 {
+                let mut bentuk: Vec<String> =
+                    bentuk_pinjaman.iter().map(|s| s.to_string()).collect();
                 bentuk.sort();
                 format_grup.push(GrupFormat {
-                    kolom: kolom.to_string(),
+                    kolom: KOLOM[c].to_string(),
                     kunci,
                     bentuk,
                 });
@@ -351,42 +391,43 @@ pub fn periksa_data(baris: &[Baris]) -> Laporan {
     }
     let format_total = format_grup.len();
 
+    // Tipe dan invalid diturunkan dari hasil parse yang tersimpan, tanpa
+    // parse ulang.
     let mut tipe_per_kolom: Vec<(String, Vec<usize>)> = Vec::new();
     let mut tipe_total = 0usize;
     let mut invalid_per_kolom: Vec<(String, Vec<usize>)> = Vec::new();
     let mut invalid_total = 0usize;
-    for kolom in KOLOM {
-        if !kolom_numerik(baris, kolom) {
+    for c in 0..4 {
+        if !numerik(c) {
             continue;
         }
-        let gagal: Vec<usize> = baris
-            .iter()
-            .enumerate()
-            .filter(|(_, b)| {
-                let v = b.nilai(kolom);
-                !v.trim().is_empty() && parse_angka(v).is_none()
-            })
-            .map(|(i, _)| i)
-            .collect();
+        let mut gagal: Vec<usize> = Vec::new();
+        let mut negatif: Vec<usize> = Vec::new();
+        for (i, b) in baris.iter().enumerate() {
+            let nilai = b.nilai(KOLOM[c]);
+            if !nilai.trim().is_empty() && parsed[i][c].is_none() {
+                gagal.push(i);
+            }
+            if parsed[i][c].map(|n| n < 0.0).unwrap_or(false) {
+                negatif.push(i);
+            }
+        }
         if !gagal.is_empty() {
             tipe_total += gagal.len();
-            tipe_per_kolom.push((kolom.to_string(), gagal));
+            tipe_per_kolom.push((KOLOM[c].to_string(), gagal));
         }
-        let negatif: Vec<usize> = baris
-            .iter()
-            .enumerate()
-            .filter(|(_, b)| {
-                parse_angka(b.nilai(kolom))
-                    .map(|n| n < 0.0)
-                    .unwrap_or(false)
-            })
-            .map(|(i, _)| i)
-            .collect();
         if !negatif.is_empty() {
             invalid_total += negatif.len();
-            invalid_per_kolom.push((kolom.to_string(), negatif));
+            invalid_per_kolom.push((KOLOM[c].to_string(), negatif));
         }
     }
+
+    let missing_per_kolom: Vec<(String, usize)> = KOLOM
+        .iter()
+        .enumerate()
+        .map(|(c, k)| (k.to_string(), missing[c]))
+        .collect();
+    let missing_total: usize = missing.iter().sum();
 
     let total_kesalahan =
         missing_total + duplikat_baris.len() + format_total + tipe_total + invalid_total;
