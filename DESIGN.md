@@ -49,7 +49,12 @@ hiasan.
   nama yang sama persis, lalu alias umum (Wilayah -> Provinsi, Faskes ->
   Jenis Fasilitas Kesehatan, Jml -> Jumlah). Setiap kolom standar dipakai
   paling banyak satu kali; keempatnya wajib terpetakan sebelum diperiksa.
-  XLSX belum dipetakan (headernya dibaca server).
+- Pemetaan kolom (Excel): header .xlsx dibaca server lewat `POST /api/kolom`
+  sebelum diperiksa; kalau ada kolom wajib yang tidak cocok nama, panel
+  Pemetaan Kolom yang sama muncul. Pemetaan dikirim sebagai field `pemetaan`
+  (objek JSON sumber -> standar) bersama file ke `/api/periksa` dan
+  `/api/bersihkan`; server menerapkannya ke teks CSV hasil konversi sebelum
+  validasi. Nama sumber dicocokkan tanpa memperhatikan huruf besar/kecil.
 
 ## Performa (v0.3.0)
 - Server mengirim gzip (tower-http CompressionLayer): halaman utama 31.978
