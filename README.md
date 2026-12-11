@@ -4,10 +4,18 @@
 
 # 🏥 InforkesRust: Aplikasi Pengolahan Data Kesehatan (Minggu 13 dan 14)
 
-[![CI](https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml/badge.svg)](https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml)
-[![Lisensi MIT](https://img.shields.io/github/license/rsvmusabb/inforkess)](LICENSE)
-[![Bintang](https://img.shields.io/github/stars/rsvmusabb/inforkess)](https://github.com/rsvmusabb/inforkess/stargazers)
-[![Fork](https://img.shields.io/github/forks/rsvmusabb/inforkess)](https://github.com/rsvmusabb/inforkess/forks)
+<p align="center">
+  <a href="https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml"><img src="https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/rust-2024-orange" alt="Rust 2024">
+  <img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome">
+  <img src="https://img.shields.io/github/last-commit/rsvmusabb/inforkess" alt="Last commit">
+  <img src="https://img.shields.io/github/repo-size/rsvmusabb/inforkess" alt="Repo size">
+  <img src="https://img.shields.io/github/license/rsvmusabb/inforkess" alt="Lisensi MIT">
+</p>
+
+<p align="center"><i>Unggah CSV atau Excel · Periksa kualitas data · Bersihkan satu klik · Dashboard M14 interaktif · Laporan analisis · Visualisasi 3D</i></p>
+
+<p align="center"><img src="https://skillicons.dev/icons?i=rust,threejs,html,css,github,md" alt="Tech"></p>
 
 Aplikasi pengolahan data kesehatan Kelompok 1, mata kuliah Informatika
 Kesehatan (AK045238, Bu Emellika Rahmayana, kelas 2IA13 Gunadarma).
