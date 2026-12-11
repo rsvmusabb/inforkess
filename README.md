@@ -1,13 +1,18 @@
-# InforkesRust — Aplikasi Pengolahan Data Kesehatan (Minggu 13 dan 14)
+<p align="center">
+  <img src="assets/logo.png" alt="Logo InforkesRust" width="180">
+</p>
+
+# 🏥 InforkesRust: Aplikasi Pengolahan Data Kesehatan (Minggu 13 dan 14)
 
 [![CI](https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml/badge.svg)](https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-0F766E.svg)](CHANGELOG.md)
+[![Lisensi MIT](https://img.shields.io/github/license/rsvmusabb/inforkess)](LICENSE)
+[![Bintang](https://img.shields.io/github/stars/rsvmusabb/inforkess)](https://github.com/rsvmusabb/inforkess/stargazers)
+[![Fork](https://img.shields.io/github/forks/rsvmusabb/inforkess)](https://github.com/rsvmusabb/inforkess/forks)
 
 Aplikasi pengolahan data kesehatan Kelompok 1, mata kuliah Informatika
 Kesehatan (AK045238, Bu Emellika Rahmayana, kelas 2IA13 Gunadarma).
 Dibangun ulang dari aplikasi Streamlit Python Kelompok 1 ke Rust (Axum +
-Tokio) sebagai satu binary, tanpa runtime Python di server.
+Tokio) sebagai satu binary, tanpa runtime Python di server. Versi 0.5.0.
 
 Anggota Kelompok 1: Musa Abdul Jabbar, Muhammad Lintar, Rio Derry, Nabil,
 Faiz, Zakia.
@@ -17,7 +22,7 @@ Laboratorium Medik, Tenaga Psikologi Klinis, Tenaga Keterapian Fisik.
 
 Kolom dataset: Provinsi, Jenis Fasilitas Kesehatan, Jenis SDM, Jumlah.
 
-## Tampilan
+## 🖼️ Tampilan
 
 ![Dashboard InforkesRust](docs/screenshots/dashboard.png)
 
@@ -27,7 +32,7 @@ Dua tangkapan layar di atas diambil dari aplikasi yang sudah jalan (data
 dummy, 348 baris): Dashboard dengan ringkasan dan Visualisasi 3D dengan
 batang per provinsi.
 
-## Fitur
+## ✨ Fitur
 
 1. Unggah dataset CSV atau Excel (.xlsx, sheet pertama), atau muat data
    contoh (data asli bersih / data dummy).
@@ -68,7 +73,7 @@ batang per provinsi.
    sedang aktif; kalau belum dibersihkan, dashboard memakai data contoh
    yang sudah dibersihkan server.
 10. Laporan Analisis: penjelasan hasil analisis deskriptif yang dihitung
-    langsung dari data bersih aktif (total dan rata-rata per provinsi,
+    langsung dari data bersih aktif (total dan rerata per provinsi,
     perbandingan ketiga SDM dengan pangsa persen, provinsi tertinggi dan
     terendah, distribusi per fasilitas, kesimpulan). Tombol "Cetak /
     Simpan sebagai PDF" memakai cetak browser.
@@ -78,10 +83,10 @@ batang per provinsi.
 12. Modelling: alur ETL 5 tahap yang bisa diklik dan disimulasikan, ERD
     dari dataset aktif, dan toggle aturan validasi yang menghitung ulang
     total dan skor saat diubah.
-13. Visualisasi 3D: batang RoundedBox ber-bevel di panggung studio
+13. Visualisasi 3D: batang RoundedBox dengan bevel di panggung studio
     (diadaptasi dari file kiriman Mas, data live dari data bersih aktif,
     bukan hardcode), dinding skala, label angka terproyeksi, tooltip
-    raycast, peringkat klik-sorot dengan tween kamera, susunan
+    raycast, peringkat klik sorot dengan tween kamera, susunan
     klaster/baris, dan kartu ringkasan.
 
 Catatan jujur: Dashboard M14 di atas adalah dashboard interaktif di
@@ -95,7 +100,7 @@ lewat aplikasi.
 
 Fungsi `periksa_data`, `bersihkan_data`, dan `rapikan_teks` di `src/logic.rs`
 mereplikasi 1:1 logika `app.py` di aplikasi Streamlit Kelompok 1, termasuk
-aturan normalisasi provinsi dan urutan langkah pembersihan. Satu-satunya
+aturan normalisasi provinsi dan urutan langkah pembersihan. Hanya satu
 penyimpangan yang diketahui dan didokumentasikan di `src/logic.rs`:
 duplikat dihitung dari kesamaan keempat kolom sebagai teks mentah (di
 Python, `duplicated()` menganggap NaN sama dengan NaN). Pada data dummy,
@@ -104,7 +109,7 @@ jadi hasilnya sama: 6.
 
 Hasil yang terverifikasi (tes otomatis dan curl):
 
-- Data dummy (348 baris): 31 kesalahan — missing 8, duplikat 6, format 8,
+- Data dummy (348 baris): 31 kesalahan: missing 8, duplikat 6, format 8,
   tipe 5, invalid 4.
 - Setelah dibersihkan (strategi hapus baris): 325 baris, semua pemeriksaan 0.
 - Data asli (342 baris): 0 kesalahan.
@@ -135,7 +140,7 @@ cargo fmt --check
 
 ## Cara jalan di VPS 1
 
-Binary release di-build di VM lalu disalin ke VPS 1 dan dijalankan sebagai
+Binary release dibangun di VM lalu disalin ke VPS 1 dan dijalankan sebagai
 systemd service `inforkesrust` (port 8502):
 
 ```sh
@@ -176,8 +181,8 @@ curl http://<IP-Tailscale-VPS-1>:8502/health
 Aplikasi dibuka dari perangkat yang sudah masuk Tailscale:
 `http://<IP-Tailscale-VPS-1>:8502/`
 
-Catatan: salin binary hanya setelah service di-stop dulu. Menimpa binary
-yang sedang jalan gagal karena file-nya terkunci.
+Catatan: salin binary hanya setelah service dihentikan dulu. Menimpa binary
+yang sedang jalan gagal karena filenya terkunci.
 
 ## Akses publik (tanpa Tailscale, untuk demo di kelas)
 
@@ -198,7 +203,7 @@ StandardError=append:/home/agentuser/inforkesrust-tunnel.log
 ```
 
 URL publiknya acak (`https://<nama-acak>.trycloudflare.com`) dan
-**berubah setiap kali service tunnel di-restart**. Jangan jadikan URL
+**berubah setiap kali service tunnel direstart**. Jangan jadikan URL
 itu sebagai alamat permanen di dokumen atau slide. Ambil URL yang
 sedang aktif dari log tunnel di VPS 1:
 
@@ -217,23 +222,23 @@ Akses Tailscale tetap jalan berdampingan dengan tunnel publik ini
 (port dan service aplikasi tidak berubah).
 
 Untuk URL publik yang tetap (tidak berubah saat restart), perlu Named
-Tunnel Cloudflare + domain sendiri — itu butuh akun Cloudflare dan
+Tunnel Cloudflare + domain sendiri: itu butuh akun Cloudflare dan
 domain, dan belum disiapkan di sini.
 
 ## Endpoint API
 
-- `GET /` — halaman aplikasi
-- `GET /static/three.min.js` — pustaka Three.js (cache immutable)
-- `GET /health` — `{"status": "ok", "versi": "0.5.0"}`
-- `GET /api/contoh/asli` dan `GET /api/contoh/dummy` — unduh CSV contoh
-- `POST /api/periksa-csv` — body CSV mentah, balasan JSON laporan + baris
-- `POST /api/periksa` — multipart field `file` (CSV atau XLSX)
-- `POST /api/bersihkan-csv?strategi=hapus|nol|median` — body CSV mentah
-- `POST /api/bersihkan` — multipart field `file` (CSV atau XLSX) + field `strategi`
-- `GET /api/bersihkan-contoh?contoh=dummy&strategi=hapus` — unduh CSV bersih
-- `GET /api/bersihkan-contoh-json?contoh=dummy&strategi=hapus` — JSON hasil
+- `GET /`: halaman aplikasi
+- `GET /static/three.min.js`: pustaka Three.js (cache immutable)
+- `GET /health`: `{"status": "ok", "versi": "0.5.0"}`
+- `GET /api/contoh/asli` dan `GET /api/contoh/dummy`: unduh CSV contoh
+- `POST /api/periksa-csv`: body CSV mentah, balasan JSON laporan + baris
+- `POST /api/periksa`: multipart field `file` (CSV atau XLSX)
+- `POST /api/bersihkan-csv?strategi=hapus|nol|median`: body CSV mentah
+- `POST /api/bersihkan`: multipart field `file` (CSV atau XLSX) + field `strategi`
+- `GET /api/bersihkan-contoh?contoh=dummy&strategi=hapus`: unduh CSV bersih
+- `GET /api/bersihkan-contoh-json?contoh=dummy&strategi=hapus`: JSON hasil
   bersih data contoh (dipakai Dashboard M14 dan Laporan Analisis)
-- `POST /api/dummy` — JSON `{missing, duplikat, format, tipe, invalid, seed}`,
+- `POST /api/dummy`: JSON `{missing, duplikat, format, tipe, invalid, seed}`,
   balasan JSON baris dummy + dokumentasi + CSV + laporan
 
 ## Struktur proyek
@@ -278,7 +283,7 @@ mendokumentasikan tiap kesalahan yang disuntikkan ke data dummy.
 
 ## Lisensi
 
-MIT — lihat [LICENSE](LICENSE). Copyright (c) 2026 Musa Abdul Jabbar.
+MIT: lihat [LICENSE](LICENSE). Copyright (c) 2026 Musa Abdul Jabbar.
 
 ## Kontributor
 
