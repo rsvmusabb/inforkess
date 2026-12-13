@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml"><img src="https://github.com/rsvmusabb/inforkess/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/rust-2024-orange" alt="Rust 2024">
-  <img src="https://img.shields.io/badge/PRs-welcome-brightgreen" alt="PRs welcome">
+  <img src="https://img.shields.io/badge/version-0.5.0-0F766E" alt="Versi 0.5.0">
   <img src="https://img.shields.io/github/last-commit/rsvmusabb/inforkess" alt="Last commit">
   <img src="https://img.shields.io/github/repo-size/rsvmusabb/inforkess" alt="Repo size">
   <img src="https://img.shields.io/github/license/rsvmusabb/inforkess" alt="Lisensi MIT">
@@ -255,6 +255,8 @@ domain, dan belum disiapkan di sini.
 inforkess/
 ├── src/
 │   ├── main.rs      # server Axum: route, gzip, cache, handler multipart
+│   ├── lib.rs       # pintu masuk library: ekspor modul dummy dan logic
+│   ├── dummy.rs     # pembuat data dummy dengan 5 jenis kesalahan sengaja
 │   └── logic.rs     # periksa_data, bersihkan_data, rapikan_teks, baca XLSX
 ├── static/
 │   ├── index.html   # antarmuka: Dashboard, Modelling, Visualisasi 3D
