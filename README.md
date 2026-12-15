@@ -269,6 +269,7 @@ inforkess/
 │   └── workflows/   # CI: fmt, clippy, test, build release
 ├── Cargo.toml
 ├── DESIGN.md        # token dan pola antarmuka
+├── SECURITY.md      # kebijakan dan pelaporan keamanan
 └── CHANGELOG.md     # riwayat versi
 ```
 
@@ -277,6 +278,12 @@ inforkess/
 Lihat [CONTRIBUTING.md](CONTRIBUTING.md). Intinya: fork, buat branch,
 pastikan `cargo fmt`, `cargo clippy`, dan `cargo test` hijau sebelum
 buka PR.
+
+## Keamanan
+
+Menemukan celah keamanan? Jangan buka issue publik. Ikuti jalur pelaporan
+privat di [SECURITY.md](SECURITY.md), dan jangan sertakan data kesehatan
+asli dalam laporan; pakai data dummy dari folder `data/`.
 
 ## Desain
 
