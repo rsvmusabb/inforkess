@@ -1,1 +1,26 @@
+# Hasil build Rust
 /target
+
+# Rahasia dan konfigurasi lokal: jangan pernah di-commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Berkas unggahan dan data lokal hasil uji coba.
+# Data contoh resmi tetap di data/ dan sudah ter-track.
+/uploads/
+*.local.csv
+*.local.xlsx
+
+# Log dan berkas sementara
+*.log
+*.tmp
+
+# Editor dan sistem operasi
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
