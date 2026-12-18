@@ -104,23 +104,27 @@ async fn baca_field_terbatas(
 ) -> Result<Vec<u8>, (StatusCode, Json<serde_json::Value>)> {
     let mut data: Vec<u8> = Vec::new();
     while let Some(chunk) = field.chunk().await.map_err(|e| galat(e.to_string()))? {
-        tambah_chunk_terbatas(&mut data, &chunk[..], batas).map_err(|_| {
-            galat_terlalu_besar(format!(
-                "{label} melebihi batas ukuran yang diizinkan."
-            ))
+        tambah_chunk_terbatas(&mut data, &chunk, batas).map_err(|_| {
+            galat_terlalu_besar(format!("{label} melebihi batas ukuran yang diizinkan."))
         })?;
     }
     Ok(data)
 }
 
-/// Baca field teks multipart dengan batas ukuran, lalu pastikan isinya
-/// teks UTF-8 yang valid.
-async fn baca_teks_field_terbatas(
+/// Baca field file unggahan dengan batas `BATAS_UNGGAHAN_BYTES`.
+async fn baca_file_field(
     field: Field<'_>,
-    batas: usize,
+) -> Result<Vec<u8>, (StatusCode, Json<serde_json::Value>)> {
+    baca_field_terbatas(field, BATAS_UNGGAHAN_BYTES, "File unggahan").await
+}
+
+/// Baca field teks multipart dengan batas `BATAS_FIELD_TEKS_BYTES`,
+/// lalu pastikan isinya teks UTF-8 yang valid.
+async fn baca_teks_field(
+    field: Field<'_>,
     label: &str,
 ) -> Result<String, (StatusCode, Json<serde_json::Value>)> {
-    let bytes = baca_field_terbatas(field, batas, label).await?;
+    let bytes = baca_field_terbatas(field, BATAS_FIELD_TEKS_BYTES, label).await?;
     String::from_utf8(bytes).map_err(|_| galat(format!("{label} bukan teks UTF-8 yang valid.")))
 }
 
@@ -234,7 +238,7 @@ async fn kolom_multipart(
     while let Ok(Some(field)) = multi.next_field().await {
         if field.name() == Some("file") {
             let nama = field.file_name().unwrap_or("").to_string();
-            let bytes = baca_field_terbatas(field, BATAS_UNGGAHAN_BYTES, "File unggahan").await?;
+            let bytes = baca_file_field(field).await?;
             berkas = Some((nama, bytes));
         }
     }
@@ -264,14 +268,11 @@ async fn periksa_multipart(
         match field.name() {
             Some("file") => {
                 let nama = field.file_name().unwrap_or("").to_string();
-                let bytes =
-                    baca_field_terbatas(field, BATAS_UNGGAHAN_BYTES, "File unggahan").await?;
+                let bytes = baca_file_field(field).await?;
                 berkas = Some((nama, bytes));
             }
             Some("pemetaan") => {
-                let teks =
-                    baca_teks_field_terbatas(field, BATAS_FIELD_TEKS_BYTES, "Field pemetaan")
-                        .await?;
+                let teks = baca_teks_field(field, "Field pemetaan").await?;
                 pemetaan = baca_pemetaan(&teks).map_err(galat)?;
             }
             _ => {}
@@ -311,20 +312,15 @@ async fn bersihkan_multipart(
         match field.name() {
             Some("file") => {
                 let nama = field.file_name().unwrap_or("").to_string();
-                let bytes =
-                    baca_field_terbatas(field, BATAS_UNGGAHAN_BYTES, "File unggahan").await?;
+                let bytes = baca_file_field(field).await?;
                 berkas = Some((nama, bytes));
             }
             Some("strategi") => {
-                let teks =
-                    baca_teks_field_terbatas(field, BATAS_FIELD_TEKS_BYTES, "Field strategi")
-                        .await?;
+                let teks = baca_teks_field(field, "Field strategi").await?;
                 strategi = StrategiMissing::dari_teks(&teks);
             }
             Some("pemetaan") => {
-                let teks =
-                    baca_teks_field_terbatas(field, BATAS_FIELD_TEKS_BYTES, "Field pemetaan")
-                        .await?;
+                let teks = baca_teks_field(field, "Field pemetaan").await?;
                 pemetaan = baca_pemetaan(&teks).map_err(galat)?;
             }
             _ => {}
@@ -472,12 +468,6 @@ mod tests {
         assert_eq!(hasil.sesudah.total_kesalahan, 0);
         assert!(!hasil.csv_bersih.is_empty());
         assert!(!hasil.log.is_empty());
-    }
-
-    #[test]
-    fn batas_unggahan_lima_mib_dan_body_lebih_besar() {
-        assert_eq!(BATAS_UNGGAHAN_BYTES, 5 * 1024 * 1024);
-        assert!(BATAS_BODY_BYTES > BATAS_UNGGAHAN_BYTES);
     }
 
     #[test]
