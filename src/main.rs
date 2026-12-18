@@ -1,6 +1,6 @@
 use axum::{
     Json, Router,
-    extract::{Multipart, Query},
+    extract::{DefaultBodyLimit, Multipart, Query, multipart::Field},
     http::{StatusCode, header},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
@@ -20,6 +20,21 @@ const CONTOH_ASLI: &str = include_str!("../data/data_asli_kelompok1.csv");
 const CONTOH_DUMMY: &str = include_str!("../data/data_dummy_kelompok1.csv");
 const HALAMAN: &str = include_str!("../static/index.html");
 const THREE_JS: &[u8] = include_bytes!("../static/three.min.js");
+
+/// Batas ukuran satu file unggahan (CSV atau XLSX) dan body CSV mentah.
+/// Sebelumnya batasnya hanya bawaan implisit Axum (2 MiB untuk seluruh
+/// body), tanpa batas per-file yang eksplisit dan tanpa pesan galat yang
+/// jelas. Data contoh hanya sekitar 21 KiB (342 baris), jadi 5 MiB memberi
+/// ruang yang sangat longgar untuk data kelas nyata, sambil menahan
+/// unggahan raksasa yang membebani memori server (aplikasi ini dibuka ke
+/// publik lewat tunnel, tanpa autentikasi).
+const BATAS_UNGGAHAN_BYTES: usize = 5 * 1024 * 1024;
+/// Batas field teks multipart pendamping (`pemetaan`, `strategi`):
+/// isinya JSON kecil atau satu kata, jadi 256 KiB sudah berlebih.
+const BATAS_FIELD_TEKS_BYTES: usize = 256 * 1024;
+/// Batas total body request unggahan: file maksimum ditambah ruang
+/// untuk field teks pendamping dan overhead multipart.
+const BATAS_BODY_BYTES: usize = BATAS_UNGGAHAN_BYTES + BATAS_FIELD_TEKS_BYTES;
 
 #[derive(Serialize)]
 struct HasilPeriksa {
@@ -61,13 +76,67 @@ fn galat(pesan: String) -> (StatusCode, Json<serde_json::Value>) {
     )
 }
 
+fn galat_terlalu_besar(pesan: String) -> (StatusCode, Json<serde_json::Value>) {
+    (
+        StatusCode::PAYLOAD_TOO_LARGE,
+        Json(serde_json::json!({ "error": pesan })),
+    )
+}
+
+/// Tambahkan satu potongan data ke buffer, tetapi tolak potongan yang
+/// membuat totalnya melewati `batas`. Buffer tidak berubah bila ditolak,
+/// jadi pemanggil bisa berhenti membaca sebelum memori membengkak.
+fn tambah_chunk_terbatas(data: &mut Vec<u8>, chunk: &[u8], batas: usize) -> Result<(), String> {
+    if data.len().saturating_add(chunk.len()) > batas {
+        return Err(format!("Ukuran melebihi batas {batas} byte."));
+    }
+    data.extend_from_slice(chunk);
+    Ok(())
+}
+
+/// Baca satu field multipart potongan demi potongan dan berhenti dengan
+/// HTTP 413 begitu ukurannya melewati `batas`, tanpa menampung seluruh
+/// file raksasa di memori lebih dulu.
+async fn baca_field_terbatas(
+    mut field: Field<'_>,
+    batas: usize,
+    label: &str,
+) -> Result<Vec<u8>, (StatusCode, Json<serde_json::Value>)> {
+    let mut data: Vec<u8> = Vec::new();
+    while let Some(chunk) = field.chunk().await.map_err(|e| galat(e.to_string()))? {
+        tambah_chunk_terbatas(&mut data, &chunk[..], batas).map_err(|_| {
+            galat_terlalu_besar(format!(
+                "{label} melebihi batas ukuran yang diizinkan."
+            ))
+        })?;
+    }
+    Ok(data)
+}
+
+/// Baca field teks multipart dengan batas ukuran, lalu pastikan isinya
+/// teks UTF-8 yang valid.
+async fn baca_teks_field_terbatas(
+    field: Field<'_>,
+    batas: usize,
+    label: &str,
+) -> Result<String, (StatusCode, Json<serde_json::Value>)> {
+    let bytes = baca_field_terbatas(field, batas, label).await?;
+    String::from_utf8(bytes).map_err(|_| galat(format!("{label} bukan teks UTF-8 yang valid.")))
+}
+
 fn periksa_dari_teks(teks: &str) -> Result<HasilPeriksa, String> {
+    if teks.len() > BATAS_UNGGAHAN_BYTES {
+        return Err("Isi CSV melebihi batas unggahan 5 MiB.".to_string());
+    }
     let baris = baca_csv(teks)?;
     let laporan = periksa_data(&baris);
     Ok(HasilPeriksa { laporan, baris })
 }
 
 fn bersihkan_dari_teks(teks: &str, strategi: StrategiMissing) -> Result<HasilBersih, String> {
+    if teks.len() > BATAS_UNGGAHAN_BYTES {
+        return Err("Isi CSV melebihi batas unggahan 5 MiB.".to_string());
+    }
     let baris = baca_csv(teks)?;
     let sebelum = periksa_data(&baris);
     let (bersih, log) = bersihkan_data(&baris, strategi);
@@ -165,8 +234,8 @@ async fn kolom_multipart(
     while let Ok(Some(field)) = multi.next_field().await {
         if field.name() == Some("file") {
             let nama = field.file_name().unwrap_or("").to_string();
-            let bytes = field.bytes().await.map_err(|e| galat(e.to_string()))?;
-            berkas = Some((nama, bytes.to_vec()));
+            let bytes = baca_field_terbatas(field, BATAS_UNGGAHAN_BYTES, "File unggahan").await?;
+            berkas = Some((nama, bytes));
         }
     }
     match berkas {
@@ -195,11 +264,14 @@ async fn periksa_multipart(
         match field.name() {
             Some("file") => {
                 let nama = field.file_name().unwrap_or("").to_string();
-                let bytes = field.bytes().await.map_err(|e| galat(e.to_string()))?;
-                berkas = Some((nama, bytes.to_vec()));
+                let bytes =
+                    baca_field_terbatas(field, BATAS_UNGGAHAN_BYTES, "File unggahan").await?;
+                berkas = Some((nama, bytes));
             }
             Some("pemetaan") => {
-                let teks = field.text().await.map_err(|e| galat(e.to_string()))?;
+                let teks =
+                    baca_teks_field_terbatas(field, BATAS_FIELD_TEKS_BYTES, "Field pemetaan")
+                        .await?;
                 pemetaan = baca_pemetaan(&teks).map_err(galat)?;
             }
             _ => {}
@@ -239,15 +311,20 @@ async fn bersihkan_multipart(
         match field.name() {
             Some("file") => {
                 let nama = field.file_name().unwrap_or("").to_string();
-                let bytes = field.bytes().await.map_err(|e| galat(e.to_string()))?;
-                berkas = Some((nama, bytes.to_vec()));
+                let bytes =
+                    baca_field_terbatas(field, BATAS_UNGGAHAN_BYTES, "File unggahan").await?;
+                berkas = Some((nama, bytes));
             }
             Some("strategi") => {
-                let teks = field.text().await.map_err(|e| galat(e.to_string()))?;
+                let teks =
+                    baca_teks_field_terbatas(field, BATAS_FIELD_TEKS_BYTES, "Field strategi")
+                        .await?;
                 strategi = StrategiMissing::dari_teks(&teks);
             }
             Some("pemetaan") => {
-                let teks = field.text().await.map_err(|e| galat(e.to_string()))?;
+                let teks =
+                    baca_teks_field_terbatas(field, BATAS_FIELD_TEKS_BYTES, "Field pemetaan")
+                        .await?;
                 pemetaan = baca_pemetaan(&teks).map_err(galat)?;
             }
             _ => {}
@@ -350,17 +427,24 @@ async fn three_js() -> Response {
 
 #[tokio::main]
 async fn main() {
+    // Route unggahan dibatasi total body-nya secara eksplisit; handler
+    // multipart juga berhenti membaca begitu satu file melewati
+    // BATAS_UNGGAHAN_BYTES, jadi batasnya ditegakkan saat streaming.
+    let unggahan = Router::new()
+        .route("/api/periksa-csv", post(periksa_csv))
+        .route("/api/periksa", post(periksa_multipart))
+        .route("/api/kolom", post(kolom_multipart))
+        .route("/api/bersihkan-csv", post(bersihkan_csv))
+        .route("/api/bersihkan", post(bersihkan_multipart))
+        .route_layer(DefaultBodyLimit::max(BATAS_BODY_BYTES));
+
     let app = Router::new()
         .route("/", get(halaman_utama))
         .route("/static/three.min.js", get(three_js))
         .route("/health", get(kesehatan))
         .route("/api/contoh/asli", get(contoh_asli))
         .route("/api/contoh/dummy", get(contoh_dummy))
-        .route("/api/periksa-csv", post(periksa_csv))
-        .route("/api/periksa", post(periksa_multipart))
-        .route("/api/kolom", post(kolom_multipart))
-        .route("/api/bersihkan-csv", post(bersihkan_csv))
-        .route("/api/bersihkan", post(bersihkan_multipart))
+        .merge(unggahan)
         .route("/api/bersihkan-contoh", get(bersihkan_contoh_csv))
         .route("/api/bersihkan-contoh-json", get(bersihkan_contoh_json))
         .route("/api/dummy", post(buat_dummy_api))
@@ -388,6 +472,33 @@ mod tests {
         assert_eq!(hasil.sesudah.total_kesalahan, 0);
         assert!(!hasil.csv_bersih.is_empty());
         assert!(!hasil.log.is_empty());
+    }
+
+    #[test]
+    fn batas_unggahan_lima_mib_dan_body_lebih_besar() {
+        assert_eq!(BATAS_UNGGAHAN_BYTES, 5 * 1024 * 1024);
+        assert!(BATAS_BODY_BYTES > BATAS_UNGGAHAN_BYTES);
+    }
+
+    #[test]
+    fn chunk_tepat_di_batas_diterima() {
+        let mut data: Vec<u8> = Vec::new();
+        assert!(tambah_chunk_terbatas(&mut data, &[0_u8; 4], 4).is_ok());
+        assert_eq!(data.len(), 4);
+    }
+
+    #[test]
+    fn chunk_melewati_batas_ditolak_tanpa_menambah_data() {
+        let mut data: Vec<u8> = vec![1, 2, 3];
+        assert!(tambah_chunk_terbatas(&mut data, &[4, 5], 4).is_err());
+        assert_eq!(data, vec![1, 2, 3]);
+    }
+
+    #[test]
+    fn teks_melewati_batas_unggahan_ditolak() {
+        let besar = "x".repeat(BATAS_UNGGAHAN_BYTES + 1);
+        assert!(periksa_dari_teks(&besar).is_err());
+        assert!(bersihkan_dari_teks(&besar, StrategiMissing::Hapus).is_err());
     }
 
     #[test]
