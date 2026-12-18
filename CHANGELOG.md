@@ -3,6 +3,19 @@
 Semua perubahan penting di repo ini dicatat di sini. Formatnya mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/).
 
+## [Belum dirilis]
+
+### Keamanan
+
+- Endpoint unggahan (`/api/periksa`, `/api/kolom`, `/api/bersihkan`,
+  `/api/periksa-csv`, `/api/bersihkan-csv`) kini membatasi ukuran
+  unggahan 5 MiB per file. File multipart dibaca potongan demi
+  potongan dan ditolak dengan HTTP 413 begitu batas terlampaui,
+  body CSV mentah dibatasi totalnya secara eksplisit, dan field
+  teks pendamping dibatasi 256 KiB. Sebelumnya batasnya hanya
+  bawaan implisit Axum (2 MiB untuk seluruh body) tanpa batas
+  per-file eksplisit dan tanpa pesan galat JSON yang jelas.
+
 ## [0.5.0] - 2026-12-07
 
 ### Diubah
