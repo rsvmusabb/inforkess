@@ -249,6 +249,12 @@ domain, dan belum disiapkan di sini.
 - `POST /api/dummy`: JSON `{missing, duplikat, format, tipe, invalid, seed}`,
   balasan JSON baris dummy + dokumentasi + CSV + laporan
 
+Batas unggahan: file CSV/XLSX pada endpoint multipart dan body CSV
+mentah dibatasi 5 MiB per unggahan (data contoh hanya sekitar 21 KiB).
+Unggahan yang melewati batas ditolak dengan HTTP 413, dan pembacaan
+file berhenti saat batas terlampaui, bukan sesudah seluruh file
+tertampung di memori.
+
 ## Struktur proyek
 
 ```text
